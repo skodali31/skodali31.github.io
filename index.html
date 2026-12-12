@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -35,9 +35,26 @@
       const t = localStorage.getItem("theme");
       if (t) document.documentElement.dataset.theme = t;
     } catch (e) {}
+    // Entry animation: first visit per session only, never with a deep link
+    // or reduced motion. Fail-safe removes it if script.js never runs.
+    try {
+      if (!sessionStorage.getItem("introSeen") && !location.hash &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("intro");
+        setTimeout(() => document.documentElement.classList.remove("intro"), 6000);
+      }
+    } catch (e) {}
   </script>
 </head>
 <body>
+  <div class="intro-screen" aria-hidden="true">
+    <div class="intro-row">
+      <span class="intro-word iw-l">Sai</span>
+      <span class="intro-pill"></span>
+      <span class="intro-word iw-r">Kodali</span>
+    </div>
+    <p class="intro-skip">Click or press any key to skip</p>
+  </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-ur" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -236,6 +253,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=12"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>

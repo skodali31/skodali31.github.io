@@ -417,3 +417,100 @@ updateRace(false);
     });
   });
 })();
+
+// Entry animation (see the .intro-screen styles). Runs only when the inline
+// head script added html.intro.
+(() => {
+  const html = document.documentElement;
+  const screen = document.querySelector(".intro-screen");
+  if (!screen || !html.classList.contains("intro")) return;
+  try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+  const pill = screen.querySelector(".intro-pill");
+  const row = screen.querySelector(".intro-row");
+  const [left, right] = screen.querySelectorAll(".intro-word");
+  const anims = [];
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    anims.forEach((a) => a.cancel());
+    html.classList.remove("intro", "intro-open");
+    removeEventListener("keydown", end);
+    removeEventListener("wheel", end);
+    removeEventListener("touchmove", end);
+  };
+  screen.addEventListener("click", end);
+  addEventListener("keydown", end);
+  addEventListener("wheel", end, { passive: true });
+  addEventListener("touchmove", end, { passive: true });
+
+  const run = () => {
+    if (ended) return;
+    const T = 2700;
+    const pw = getComputedStyle(screen).getPropertyValue("--pw").trim() || "2.3em";
+    const at = (ms) => ms / T;
+    const play = (el, frames, opts) => {
+      const a = el.animate(frames, { duration: T, fill: "both", ...opts });
+      anims.push(a);
+      return a;
+    };
+    // 1. The name rises in on either side of a hairline.
+    const riseIn = [
+      { opacity: 0, transform: "translateY(.25em)", filter: "blur(8px)", offset: 0 },
+      { opacity: 1, transform: "none", filter: "blur(0)", offset: at(520), easing: "ease-out" },
+      { opacity: 1, transform: "none", filter: "blur(0)", offset: at(1900) },
+    ];
+    play(left, [...riseIn,
+      { opacity: 0, transform: "translateX(-40vw)", filter: "blur(6px)", offset: at(2450), easing: "cubic-bezier(.7,0,.84,0)" },
+      { opacity: 0, transform: "translateX(-40vw)", offset: 1 }]);
+    play(right, [...riseIn.map((k) => ({ ...k })),
+      { opacity: 0, transform: "translateX(40vw)", filter: "blur(6px)", offset: at(2450), easing: "cubic-bezier(.7,0,.84,0)" },
+      { opacity: 0, transform: "translateX(40vw)", offset: 1 }]);
+    // 2. The hairline draws from the middle, then opens: slit, circle, pill.
+    play(pill, [
+      { height: "0em", offset: 0 },
+      { height: "0em", offset: at(300), easing: "cubic-bezier(.5,0,.3,1)" },
+      { height: ".86em", offset: at(650) },
+      { height: ".86em", offset: 1 },
+    ]);
+    play(pill, [
+      { width: ".03em", offset: 0 },
+      { width: ".03em", offset: at(700), easing: "cubic-bezier(.5,0,.3,1)" },
+      { width: ".18em", offset: at(950), easing: "cubic-bezier(.45,0,.3,1)" },
+      { width: ".86em", offset: at(1250), easing: "cubic-bezier(.4,0,.2,1)" },
+      { width: pw, offset: at(1700) },
+      { width: pw, offset: 1 },
+    ]);
+    play(row, [
+      { gap: ".05em", offset: 0 },
+      { gap: ".05em", offset: at(700) },
+      { gap: ".09em", offset: at(1250) },
+      { gap: ".13em", offset: at(1700) },
+      { gap: ".13em", offset: 1 },
+    ]);
+    // The ink turns denim as the line opens, then fades away while the
+    // window grows, revealing the page underneath.
+    const css = getComputedStyle(html);
+    const ink = css.getPropertyValue("--text").trim(), blue = css.getPropertyValue("--accent").trim();
+    anims.push(pill.animate([
+      { backgroundColor: ink, opacity: 1, offset: 0 },
+      { backgroundColor: ink, opacity: 1, offset: at(800) },
+      { backgroundColor: blue, opacity: 1, offset: at(1150) },
+      { backgroundColor: blue, opacity: 1, offset: at(2150) },
+      { backgroundColor: blue, opacity: 0, offset: at(2600) },
+      { backgroundColor: blue, opacity: 0, offset: 1 },
+    ], { duration: T, fill: "both", pseudoElement: "::after" }));
+    // The hero's own entrance starts as the window opens.
+    setTimeout(() => html.classList.add("intro-open"), 1950);
+    // 3. Hold, then the window grows to fill the screen.
+    const grow = (Math.hypot(innerWidth, innerHeight) * 1.15) / (parseFloat(getComputedStyle(screen).fontSize) * 0.86);
+    const main = play(pill, [
+      { transform: "scale(1)", offset: 0 },
+      { transform: "scale(1)", offset: at(1950), easing: "cubic-bezier(.77,0,.175,1)" },
+      { transform: `scale(${grow.toFixed(2)})`, offset: 1 },
+    ]);
+    main.finished.then(end, () => {});
+  };
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(run);
+})();

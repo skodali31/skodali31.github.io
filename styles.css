@@ -518,3 +518,36 @@ p { margin: 0; text-wrap: pretty; }
   .demo-body { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .demo-board { --cell: 24px; }
 }
+
+/* Entry animation, adapted from the Wild Pil hero on MotionSites: a hairline
+   between "Sai" and "Kodali" opens into a slit, a circle, then a pill that
+   looks through to the real page. The pill then grows to fill the screen.
+   The pill is a hole: its huge paper-coloured box-shadow is the curtain. */
+.intro-screen { display: none; }
+html.intro { overflow: hidden; }
+html.intro .intro-screen {
+  display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000;
+  --fs: min(19vh, 12.5vw); --pw: 2.3em; font-size: var(--fs); cursor: pointer;
+}
+@media (max-width: 600px) { html.intro .intro-screen { --fs: 14vw; --pw: 1.6em; } }
+.intro-row { display: flex; align-items: center; gap: .05em; position: relative; height: .86em; }
+.intro-pill {
+  position: relative; display: block; flex: none;
+  width: .03em; height: 0; border-radius: 999px;
+  box-shadow: 0 0 0 300vmax var(--bg);
+}
+.intro-pill::after {           /* ink that makes the hairline read as a line */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text);
+}
+.intro-word {
+  position: relative; z-index: 1;
+  font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; line-height: 1;
+  color: var(--text); opacity: 0;
+}
+.intro-skip {
+  position: absolute; bottom: 28px; left: 0; right: 0; z-index: 1; margin: 0; text-align: center;
+  font-size: .85rem; color: var(--muted); opacity: 0; animation: rise .6s var(--ease-out) .9s forwards;
+}
+@media (hover: none) { .intro-skip { display: none; } }
+/* Hold the hero's own entrance until the curtain opens. */
+html.intro:not(.intro-open) .hero-text > *, html.intro:not(.intro-open) .now { animation-play-state: paused; }
