@@ -121,108 +121,102 @@ addEventListener("scroll", () => updateRace(true), { passive: true });
 addEventListener("resize", () => updateRace(false));
 updateRace(false);
 
-// Knight's tour in the hero. Finds a tour with Warnsdorff's rule, draws the
-// dot board, then plays one synced WAAPI timeline: the knight hops square to
-// square, each L-shaped leg and visited square fades in as it lands, and the
-// whole thing fades out and starts over. Paused while off screen or by the
-// button; reduced motion shows the finished path without movement.
+// Tempo demo in the hero. Types one rule at a time into the little editor;
+// when a rule is finished the board lights every square that rule can reach,
+// staggered outward, and the status line counts them. Then the rule is
+// rewritten and the board answers again. Pauses off screen, on a hidden tab,
+// or with the button. Reduced motion shows the knight's finished state.
 (() => {
-  const tour = document.querySelector(".tour");
-  if (!tour || !matchMedia("(min-width: 900px)").matches) return;
-  const svg = tour.querySelector(".tour-board");
-  const knight = tour.querySelector(".tour-knight");
-  const btn = document.querySelector(".tour-toggle");
-  tour.closest(".hero-side").classList.add("tour-on");
-  const NS = "http://www.w3.org/2000/svg";
-  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const demo = document.querySelector(".demo");
+  if (!demo) return;
+  const board = demo.querySelector(".demo-board");
+  const nameEl = demo.querySelector(".nm"), letterEl = demo.querySelector(".lt"), l2 = demo.querySelector(".l2");
+  const count = demo.querySelector(".demo-count"), sub = demo.querySelector(".demo-sub");
+  const btn = demo.querySelector(".demo-toggle");
+  const N = 7, MID = 3;
 
-  // Warnsdorff: always move to the square with the fewest onward moves
-  const moves = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
-  const inside = (c, r) => c >= 0 && c < 8 && r >= 0 && r < 8;
-  const seen = new Set();
-  const key = (c, r) => c * 8 + r;
-  const next = (c, r) => moves.map(([dc, dr]) => [c + dc, r + dr]).filter(([a, b]) => inside(a, b) && !seen.has(key(a, b)));
-  let pos = [1, 7];                     // start on b1, like a real knight
-  const path = [pos];
-  seen.add(key(...pos));
-  const HOPS = 18;
-  for (let i = 0; i < HOPS; i++) {
-    const opts = next(...pos);
-    if (!opts.length) break;
-    opts.sort((a, b) => next(...a).length - next(...b).length);
-    pos = opts[0];
-    seen.add(key(...pos));
-    path.push(pos);
+  const cells = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const d = document.createElement("span");
+    d.className = "c" + ((r + c) % 2 ? " dk" : "");
+    board.appendChild(d); cells.push(d);
   }
+  const piece = document.createElement("span");
+  piece.className = "pc"; cells[MID * N + MID].appendChild(piece);
 
-  for (let c = 0; c < 8; c++) for (let r = 0; r < 8; r++) el("circle", { class: "sq", cx: c + .5, cy: r + .5, r: .07 });
-  const legs = [], marks = [];
-  for (let i = 1; i < path.length; i++) {
-    const [c0, r0] = path[i - 1], [c1, r1] = path[i];
-    // L shape: long arm first, then the short one
-    const corner = Math.abs(c1 - c0) === 2 ? [c1, r0] : [c0, r1];
-    legs.push(el("polyline", { class: "leg", points: `${c0 + .5},${r0 + .5} ${corner[0] + .5},${corner[1] + .5} ${c1 + .5},${r1 + .5}` }));
-  }
-  path.forEach(([c, r]) => marks.push(el("circle", { class: "seen", cx: c + .5, cy: r + .5, r: .13 })));
+  const leap = (a, b) => [[a, b], [b, a], [-a, b], [-b, a], [a, -b], [b, -a], [-a, -b], [-b, -a]];
+  const ok = (c, r) => c >= 0 && c < N && r >= 0 && r < N;
+  const slide = (dirs) => dirs.flatMap(([dc, dr]) => { const out = []; for (let k = 1; ok(MID + dc * k, MID + dr * k); k++) out.push([dc * k, dr * k]); return out; });
+  const ALL = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const scenes = [
+    { name: "knight", letter: "N", rule: ["leap", " (1, 2)"], moves: leap(1, 2) },
+    { name: "camel", letter: "C", rule: ["leap", " (1, 3)"], moves: leap(1, 3) },
+    { name: "zebra", letter: "Z", rule: ["leap", " (2, 3)"], moves: leap(2, 3) },
+    { name: "queen", letter: "Q", rule: ["slide", " all"], moves: slide(ALL) },
+  ];
 
-  const TAIL_STATIC = 4;
-  const at = ([c, r]) => `translate(${c * 100}%, ${r * 100}%)`;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    knight.style.transform = at(path[path.length - 1]);
-    legs.slice(-TAIL_STATIC).forEach((l) => (l.style.opacity = .6));
-    marks.forEach((m) => (m.style.opacity = .16));
-    return;
-  }
-
-  // One timeline, in ms: lead-in, then per hop a rest and a move, then a hold and fade
-  const IN = 600, REST = 420, MOVE = 480, HOLD = 1600, OUT = 700;
-  const hops = path.length - 1;
-  const T = IN + hops * (REST + MOVE) + HOLD + OUT;
-  const o = (ms) => ms / T;
-  const land = (i) => IN + i * (REST + MOVE);           // when the knight sits on square i
-  const fadeEnd = o(T - OUT), endO = 1;
-  const anims = [];
-
-  const kf = [{ transform: at(path[0]), offset: 0 }];
-  for (let i = 0; i < hops; i++) {
-    kf.push({ transform: at(path[i]), offset: o(land(i) + REST), easing: "cubic-bezier(.77, 0, .175, 1)" });
-    kf.push({ transform: at(path[i + 1]), offset: o(land(i + 1)) });
-  }
-  kf.push({ transform: at(path[hops]), offset: 1 });
-  anims.push(knight.animate(kf, { duration: T, iterations: Infinity }));
-  anims.push(knight.animate([
-    { opacity: 0, transform: "scale(.6)", offset: 0 },
-    { opacity: 1, transform: "scale(1)", offset: o(IN), easing: "cubic-bezier(.23, 1, .32, 1)" },
-    { opacity: 1, transform: "scale(1)", offset: fadeEnd },
-    { opacity: 0, transform: "scale(1)", offset: endO },
-  ], { duration: T, iterations: Infinity, composite: "add" }));
-
-  // Each leg and square brightens as the knight lands, then settles: legs
-  // vanish after TAIL hops (a short comet tail), squares stay faintly marked.
-  const TAIL = 4;
-  const glow = (node, start, end, peak, rest) => {
-    const fadeAt = Math.min(end + TAIL * (REST + MOVE), T - OUT);
-    anims.push(node.animate([
-      { opacity: 0, offset: 0 },
-      { opacity: 0, offset: o(start) },
-      { opacity: peak, offset: o(end), easing: "cubic-bezier(.23, 1, .32, 1)" },
-      { opacity: peak, offset: o(Math.max(end, fadeAt - 500)) },
-      { opacity: rest, offset: o(fadeAt) },
-      { opacity: rest, offset: o(T - OUT) },
-      { opacity: 0, offset: 1 },
-    ], { duration: T, iterations: Infinity }));
+  const setRule = (kw, rest) => { l2.innerHTML = "  " + (kw ? `<span class="kw">${kw}</span>` : "") + rest; };
+  const show = (s, stagger) => {
+    const sq = s.moves.map(([dc, dr]) => [MID + dc, MID + dr]).filter(([c, r]) => ok(c, r));
+    sq.forEach(([c, r], i) => {
+      const el = cells[r * N + c];
+      el.style.setProperty("--d", stagger ? Math.round(Math.hypot(c - MID, r - MID) * 70 + i * 12) + "ms" : "0ms");
+      el.classList.add("on");
+    });
+    count.textContent = sq.length + " legal moves";
+    sub.textContent = "from one line of Tempo";
   };
-  marks.forEach((m, i) => glow(m, Math.max(0, land(i) - 60), land(i) + 160, .5, .16));
-  legs.forEach((l, i) => glow(l, land(i) + REST, land(i + 1), .7, 0));
+  const clear = () => cells.forEach((el) => { el.style.setProperty("--d", "0ms"); el.classList.remove("on"); });
 
+  const first = scenes[0];
+  piece.textContent = first.letter;
+  show(first, false);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // A sleep that only counts time while the demo is allowed to run
   let userPaused = false, onScreen = true;
-  const sync = () => anims.forEach((a) => (userPaused || !onScreen || document.hidden ? a.pause() : a.play()));
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(tour);
-  document.addEventListener("visibilitychange", sync);
+  const running = () => !userPaused && onScreen && !document.hidden;
+  const sleep = (ms) => new Promise((done) => {
+    let left = ms, last = performance.now();
+    const tick = (now) => { if (running()) left -= now - last; last = now; left <= 0 ? done() : requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  const type = async (setter, text, speed) => { for (let i = 1; i <= text.length; i++) { setter(text.slice(0, i)); await sleep(speed); } };
+  const erase = async (setter, text, speed) => { for (let i = text.length - 1; i >= 0; i--) { setter(text.slice(0, i)); await sleep(speed); } };
+
+  const loop = async () => {
+    let i = 0;
+    await sleep(2600);                                  // let the hero settle on the knight first
+    for (;;) {
+      const cur = scenes[i], next = scenes[(i + 1) % scenes.length];
+      demo.classList.add("typing");
+      clear();
+      count.textContent = "Writing a new piece…";
+      sub.textContent = "";
+      // erase the old rule and name, then type the new ones
+      const ruleText = cur.rule.join("");
+      await erase((t) => setRule(t.slice(0, cur.rule[0].length), t.slice(cur.rule[0].length)), ruleText, 26);
+      await erase((t) => (nameEl.textContent = t), cur.name, 30);
+      demo.classList.add("swap");
+      letterEl.textContent = next.letter; piece.textContent = next.letter;
+      await type((t) => (nameEl.textContent = t), next.name, 62);
+      demo.classList.remove("swap");
+      const full = next.rule.join("");
+      await type((t) => setRule(t.slice(0, next.rule[0].length), t.slice(next.rule[0].length)), full, 58);
+      demo.classList.remove("typing");
+      await sleep(260);
+      show(next, true);
+      await sleep(3200);
+      i = (i + 1) % scenes.length;
+    }
+  };
+
+  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(demo);
   btn.addEventListener("click", () => {
     userPaused = !userPaused;
     btn.setAttribute("aria-pressed", userPaused);
-    btn.setAttribute("aria-label", (userPaused ? "Play" : "Pause") + " the knight animation");
-    sync();
+    btn.setAttribute("aria-label", (userPaused ? "Play" : "Pause") + " the Tempo demo");
+    demo.classList.toggle("paused", userPaused);
   });
+  loop();
 })();
