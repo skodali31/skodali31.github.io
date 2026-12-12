@@ -519,35 +519,41 @@ p { margin: 0; text-wrap: pretty; }
   .demo-board { --cell: 24px; }
 }
 
-/* Entry animation, adapted from the Wild Pil hero on MotionSites: a hairline
-   between "Sai" and "Kodali" opens into a slit, a circle, then a pill that
-   looks through to the real page. The pill then grows to fill the screen.
-   The pill is a hole: its huge paper-coloured box-shadow is the curtain. */
+/* Entry animation: a race start. The name rises out of a masked line, the
+   runner covers a 5 km course, and the paper curtain lifts off the page. */
 .intro-screen { display: none; }
 html.intro { overflow: hidden; }
 html.intro .intro-screen {
   display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000;
-  --fs: min(19vh, 12.5vw); --pw: 2.3em; font-size: var(--fs); cursor: pointer;
+  background: var(--bg); cursor: pointer;
 }
-@media (max-width: 600px) { html.intro .intro-screen { --fs: 14vw; --pw: 1.6em; } }
-.intro-row { display: flex; align-items: center; gap: .05em; position: relative; height: .86em; }
-.intro-pill {
-  position: relative; display: block; flex: none;
-  width: .03em; height: 0; border-radius: 999px;
-  box-shadow: 0 0 0 300vmax var(--bg);
+.intro-inner { width: min(620px, 84vw); }
+.intro-name {
+  margin: 0 0 clamp(28px, 5vh, 44px); font-family: var(--serif); font-weight: 600;
+  font-size: clamp(3.4rem, 11vw, 7rem); line-height: 1.05; letter-spacing: -.03em; color: var(--text);
 }
-.intro-pill::after {           /* ink that makes the hairline read as a line */
-  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text);
+.iw { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .06em; }
+.ic { display: inline-block; transform: translateY(105%); }
+.intro-course { position: relative; height: 22px; }
+.intro-track {
+  position: absolute; left: 0; right: 30px; bottom: 0; height: 2px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--muted) 45%, transparent) 0 6px, transparent 6px 11px);
 }
-.intro-word {
-  position: relative; z-index: 1;
-  font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; line-height: 1;
-  color: var(--text); opacity: 0;
+.intro-fill {
+  position: absolute; inset: 0; background: var(--accent); border-radius: inherit;
+  transform-origin: left; transform: scaleX(0);
 }
-.intro-skip {
-  position: absolute; bottom: 28px; left: 0; right: 0; z-index: 1; margin: 0; text-align: center;
-  font-size: .85rem; color: var(--muted); opacity: 0; animation: rise .6s var(--ease-out) .9s forwards;
+.intro-runner {
+  position: absolute; left: 0; bottom: 1px; font-size: 20px; line-height: 1;
+  transform: translateX(-50%) scaleX(-1);
 }
-@media (hover: none) { .intro-skip { display: none; } }
-/* Hold the hero's own entrance until the curtain opens. */
+.intro-runner .stride { animation: stride .32s ease-in-out infinite; }
+.intro-flag { position: absolute; right: 0; bottom: 1px; font-size: 18px; line-height: 1; }
+.intro-meta {
+  display: flex; justify-content: space-between; margin: 12px 0 0;
+  font-size: .85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.intro-label.go { color: var(--accent); }
+.intro-course, .intro-meta { opacity: 0; }
+/* Hold the hero's own entrance until the curtain lifts. */
 html.intro:not(.intro-open) .hero-text > *, html.intro:not(.intro-open) .now { animation-play-state: paused; }

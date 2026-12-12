@@ -425,91 +425,64 @@ updateRace(false);
   const screen = document.querySelector(".intro-screen");
   if (!screen || !html.classList.contains("intro")) return;
   try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
-  const pill = screen.querySelector(".intro-pill");
-  const row = screen.querySelector(".intro-row");
-  const [left, right] = screen.querySelectorAll(".intro-word");
+  const $ = (q) => screen.querySelector(q);
+  const runner = $(".intro-runner"), fill = $(".intro-fill"), km = $(".intro-km"), label = $(".intro-label");
+  // Split each word into letters that rise out of the word's mask.
+  const chars = [];
+  screen.querySelectorAll(".iw").forEach((w) => {
+    const t = w.textContent; w.textContent = "";
+    for (const c of t) { const s = document.createElement("span"); s.className = "ic"; s.textContent = c; w.append(s); chars.push(s); }
+  });
   const anims = [];
-  let ended = false;
+  const play = (el, frames, opts) => { const a = el.animate(frames, { fill: "both", ...opts }); anims.push(a); return a; };
+  let ended = false, raf = 0;
   const end = () => {
     if (ended) return;
     ended = true;
+    cancelAnimationFrame(raf);
     anims.forEach((a) => a.cancel());
     html.classList.remove("intro", "intro-open");
-    removeEventListener("keydown", end);
-    removeEventListener("wheel", end);
-    removeEventListener("touchmove", end);
+    ["keydown", "wheel", "touchmove"].forEach((e) => removeEventListener(e, end));
   };
   screen.addEventListener("click", end);
-  addEventListener("keydown", end);
-  addEventListener("wheel", end, { passive: true });
-  addEventListener("touchmove", end, { passive: true });
+  ["keydown", "wheel", "touchmove"].forEach((e) => addEventListener(e, end, { passive: true }));
 
+  const EASE = "cubic-bezier(.23, 1, .32, 1)", IN_OUT = "cubic-bezier(.77, 0, .175, 1)";
   const run = () => {
     if (ended) return;
-    const T = 2700;
-    const pw = getComputedStyle(screen).getPropertyValue("--pw").trim() || "2.3em";
-    const at = (ms) => ms / T;
-    const play = (el, frames, opts) => {
-      const a = el.animate(frames, { duration: T, fill: "both", ...opts });
-      anims.push(a);
-      return a;
+    // 1. Letters rise, staggered.
+    chars.forEach((c, i) => play(c, [{ transform: "translateY(105%)" }, { transform: "none" }],
+      { duration: 800, delay: 80 + i * 45, easing: EASE }));
+    // 2. The course fades in, then the runner covers it.
+    [$(".intro-course"), $(".intro-meta")].forEach((el) =>
+      play(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+        { duration: 500, delay: 500, easing: EASE }));
+    const RUN = 1500, START = 900;
+    setTimeout(() => { if (!ended) { label.textContent = "Go!"; label.classList.add("go"); } }, START);
+    const w = () => $(".intro-track").offsetWidth;
+    const t0 = performance.now() + START;
+    const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const step = (now) => {
+      if (ended) return;
+      const p = ease(Math.min(1, Math.max(0, (now - t0) / RUN)));
+      runner.style.transform = `translateX(${p * w()}px) translateX(-50%) scaleX(-1)`;
+      fill.style.transform = `scaleX(${p})`;
+      km.textContent = (p * 5).toFixed(1) + " km";
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { label.textContent = "Finished"; lift(); }
     };
-    // 1. The name rises in on either side of a hairline.
-    const riseIn = [
-      { opacity: 0, transform: "translateY(.25em)", filter: "blur(8px)", offset: 0 },
-      { opacity: 1, transform: "none", filter: "blur(0)", offset: at(520), easing: "ease-out" },
-      { opacity: 1, transform: "none", filter: "blur(0)", offset: at(1900) },
-    ];
-    play(left, [...riseIn,
-      { opacity: 0, transform: "translateX(-40vw)", filter: "blur(6px)", offset: at(2450), easing: "cubic-bezier(.7,0,.84,0)" },
-      { opacity: 0, transform: "translateX(-40vw)", offset: 1 }]);
-    play(right, [...riseIn.map((k) => ({ ...k })),
-      { opacity: 0, transform: "translateX(40vw)", filter: "blur(6px)", offset: at(2450), easing: "cubic-bezier(.7,0,.84,0)" },
-      { opacity: 0, transform: "translateX(40vw)", offset: 1 }]);
-    // 2. The hairline draws from the middle, then opens: slit, circle, pill.
-    play(pill, [
-      { height: "0em", offset: 0 },
-      { height: "0em", offset: at(300), easing: "cubic-bezier(.5,0,.3,1)" },
-      { height: ".86em", offset: at(650) },
-      { height: ".86em", offset: 1 },
-    ]);
-    play(pill, [
-      { width: ".03em", offset: 0 },
-      { width: ".03em", offset: at(700), easing: "cubic-bezier(.5,0,.3,1)" },
-      { width: ".18em", offset: at(950), easing: "cubic-bezier(.45,0,.3,1)" },
-      { width: ".86em", offset: at(1250), easing: "cubic-bezier(.4,0,.2,1)" },
-      { width: pw, offset: at(1700) },
-      { width: pw, offset: 1 },
-    ]);
-    play(row, [
-      { gap: ".05em", offset: 0 },
-      { gap: ".05em", offset: at(700) },
-      { gap: ".09em", offset: at(1250) },
-      { gap: ".13em", offset: at(1700) },
-      { gap: ".13em", offset: 1 },
-    ]);
-    // The ink turns denim as the line opens, then fades away while the
-    // window grows, revealing the page underneath.
-    const css = getComputedStyle(html);
-    const ink = css.getPropertyValue("--text").trim(), blue = css.getPropertyValue("--accent").trim();
-    anims.push(pill.animate([
-      { backgroundColor: ink, opacity: 1, offset: 0 },
-      { backgroundColor: ink, opacity: 1, offset: at(800) },
-      { backgroundColor: blue, opacity: 1, offset: at(1150) },
-      { backgroundColor: blue, opacity: 1, offset: at(2150) },
-      { backgroundColor: blue, opacity: 0, offset: at(2600) },
-      { backgroundColor: blue, opacity: 0, offset: 1 },
-    ], { duration: T, fill: "both", pseudoElement: "::after" }));
-    // The hero's own entrance starts as the window opens.
-    setTimeout(() => html.classList.add("intro-open"), 1950);
-    // 3. Hold, then the window grows to fill the screen.
-    const grow = (Math.hypot(innerWidth, innerHeight) * 1.15) / (parseFloat(getComputedStyle(screen).fontSize) * 0.86);
-    const main = play(pill, [
-      { transform: "scale(1)", offset: 0 },
-      { transform: "scale(1)", offset: at(1950), easing: "cubic-bezier(.77,0,.175,1)" },
-      { transform: `scale(${grow.toFixed(2)})`, offset: 1 },
-    ]);
-    main.finished.then(end, () => {});
+    raf = requestAnimationFrame(step);
+  };
+  // 3. The curtain lifts; the name drifts up a little faster for depth.
+  const lift = () => {
+    setTimeout(() => {
+      if (ended) return;
+      html.classList.add("intro-open");
+      play($(".intro-inner"), [{ transform: "none", opacity: 1 }, { transform: "translateY(-12vh)", opacity: 0 }],
+        { duration: 700, easing: IN_OUT });
+      play(screen, [{ transform: "none" }, { transform: "translateY(-100%)" }],
+        { duration: 900, easing: IN_OUT }).finished.then(end, () => {});
+    }, 250);
   };
   const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(run);
