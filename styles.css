@@ -237,10 +237,35 @@ p { margin: 0; text-wrap: pretty; }
 .more { margin-top: clamp(48px, 7vw, 72px); }
 
 /* ---------- Experience ---------- */
+/* Experience: the rail draws itself as you scroll (a scroll-drawn line),
+   and each stop's marker fills in when the line reaches it. */
+.timeline-wrap { position: relative; --node: 14px; }
 .timeline { list-style: none; padding: 0; margin: 0; }
-.timeline > li { display: grid; gap: 6px; padding: 28px 0; border-top: 1px solid var(--border); }
-.timeline > li:last-child { border-bottom: 1px solid var(--border); }
-@media (min-width: 760px) { .timeline > li { grid-template-columns: 180px minmax(0, 1fr); gap: 32px; } }
+.timeline > li { position: relative; display: grid; gap: 6px; padding: 26px 0 26px 40px; }
+.timeline > li::before {
+  content: ""; position: absolute; left: 0; top: 33px;
+  width: var(--node); height: var(--node); border-radius: 50%; box-sizing: border-box;
+  background: var(--bg); border: 2px solid var(--border);
+  transition: background-color .35s var(--ease-out), border-color .35s var(--ease-out), transform .35s var(--ease-out), box-shadow .5s var(--ease-out);
+}
+.timeline > li.on::before, html:not(.js) .timeline > li::before {
+  background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft);
+}
+.timeline > li.pop::before { transform: scale(1.25); }
+.rail {
+  position: absolute; left: calc(var(--node) / 2 - 1px); width: 2px;
+  top: 40px; bottom: 40px; background: var(--border); border-radius: 2px; overflow: hidden;
+}
+.rail-fill {
+  position: absolute; inset: 0; background: var(--accent); border-radius: inherit;
+  transform-origin: top; transform: scaleY(var(--draw, 1));
+}
+.js .rail-fill { --draw: 0; }
+@media (min-width: 760px) { .timeline > li { grid-template-columns: 180px minmax(0, 1fr); gap: 32px; padding-left: 48px; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .rail-fill { --draw: 1; }
+  .timeline > li::before { transition: none; }
+}
 .when { color: var(--accent); font-weight: 600; font-size: .92rem; padding-top: 5px; font-variant-numeric: tabular-nums; }
 .timeline h3 { font-size: 1.35rem; margin-bottom: 8px; }
 .at { display: block; margin-top: 4px; font-family: var(--sans); font-size: .95rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }

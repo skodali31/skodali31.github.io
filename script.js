@@ -220,3 +220,49 @@ updateRace(false);
   });
   loop();
 })();
+
+// Experience rail: drawn by scroll. The line follows a point 62% down the
+// viewport; each stop lights up as the line reaches its marker.
+(() => {
+  const wrap = document.querySelector(".timeline-wrap");
+  if (!wrap) return;
+  const rail = wrap.querySelector(".rail");
+  const fill = wrap.querySelector(".rail-fill");
+  const items = [...wrap.querySelectorAll(".timeline > li")];
+  // End the rail exactly at the last marker's centre.
+  const size = () => {
+    const last = items[items.length - 1];
+    rail.style.bottom = wrap.offsetHeight - (last.offsetTop + 40) + "px";
+  };
+  size();
+  addEventListener("resize", size);
+  addEventListener("load", size);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach((li) => li.classList.add("on"));
+    return;
+  }
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const pen = innerHeight * 0.62;
+    const r = rail.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (pen - r.top) / r.height));
+    fill.style.setProperty("--draw", p.toFixed(4));
+    const tip = r.top + p * r.height;
+    items.forEach((li) => {
+      const node = li.getBoundingClientRect().top + 40; // marker centre
+      const on = node <= tip + 1;
+      if (on !== li.classList.contains("on")) {
+        li.classList.toggle("on", on);
+        if (on) {
+          li.classList.add("pop");
+          setTimeout(() => li.classList.remove("pop"), 260);
+        }
+      }
+    });
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
+  update();
+})();
