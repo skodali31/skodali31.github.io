@@ -202,19 +202,56 @@ p { margin: 0; text-wrap: pretty; }
   .work:nth-child(even) .work-media { order: 2; }
 }
 .work-media {
-  display: block; border-radius: var(--radius); padding: clamp(16px, 3vw, 32px);
-  background: var(--sky); overflow: hidden;
+  position: relative; display: block; border-radius: var(--radius); padding: clamp(16px, 3vw, 32px);
+  background: var(--sky); overflow: hidden; perspective: 1100px;
 }
 .tint-sage .work-media { background: var(--sage); }
 .tint-butter .work-media { background: var(--butter); }
-.work-media img {
-  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left;
-  border-radius: 10px; box-shadow: var(--shot-shadow);
-  outline: 1px solid color-mix(in srgb, var(--text) 8%, transparent); outline-offset: -1px;
-  transition: transform .5s var(--ease-out), box-shadow .5s var(--ease-out);
+/* Exploded stack: on hover the screenshot tilts toward the cursor and lifts
+   off two sheets that fan out behind it, with a glare that tracks the pointer
+   and a label that follows it. */
+.stack {
+  position: relative; display: block; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .7s var(--ease-out);
 }
+.work-media.live .stack { transition-duration: .25s; }
+.shot, .sheet { display: block; border-radius: 10px; transition: transform .6s var(--ease-out), opacity .4s var(--ease-out); }
+.shot { position: relative; overflow: hidden; box-shadow: var(--shot-shadow); }
+.sheet { position: absolute; inset: 0; opacity: 0; box-shadow: var(--shot-shadow); }
+.s1 { background: var(--surface); outline: 1px solid var(--border); outline-offset: -1px; }
+.s2 { background: var(--accent); }
+.work-media img {
+  display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left;
+  outline: 1px solid color-mix(in srgb, var(--text) 8%, transparent); outline-offset: -1px;
+}
+.glare {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, .38), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+.cta {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 9px 15px; border-radius: 999px; background: var(--text); color: var(--bg);
+  font-size: .9rem; font-weight: 600; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .45);
+  transform: translate(var(--cx, 50%), var(--cy, 50%)) translate(-50%, -50%) scale(.4); opacity: 0;
+  transition: opacity .2s var(--ease-out), transform .18s var(--ease-out);
+}
+.cta .i { width: 15px; height: 15px; }
 @media (hover: hover) {
-  .work-media:hover img { transform: translateY(-4px) scale(1.015); }
+  .work-media:hover .shot,
+  .work:has(.work-links a:hover, .work-links a:focus-visible) .shot { transform: translate3d(-10px, -10px, 30px); }
+  .work-media:hover .s1,
+  .work:has(.work-links a:hover, .work-links a:focus-visible) .s1 { opacity: 1; transform: translate3d(4px, 4px, 12px); }
+  .work-media:hover .s2,
+  .work:has(.work-links a:hover, .work-links a:focus-visible) .s2 { opacity: .9; transform: translate3d(16px, 16px, 0); }
+  .work-media:hover .glare { opacity: 1; }
+  .work-media.live .cta { opacity: 1; transform: translate(var(--cx), var(--cy)) translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack, .shot, .sheet, .cta { transition: none; }
+  .stack { transform: none; }
 }
 .work-body h3 { font-size: clamp(1.7rem, 3vw, 2.1rem); display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .mark { width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .35); }
@@ -330,7 +367,7 @@ p { margin: 0; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle, .work-media img { transition: none; }
+  .nav-links, .btn, .theme-toggle { transition: none; }
 }
 
 /* Running: the page is a 5K cross-country course. A thin elevation

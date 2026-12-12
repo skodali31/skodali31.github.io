@@ -389,3 +389,31 @@ updateRace(false);
   pre.parentElement.addEventListener("pointerleave", () => { pointer = null; });
   render(0, 0, Infinity); // something sensible before the first frame
 })();
+
+// Projects: tilt the exploded stack toward the cursor, move the glare, and
+// let the label follow. Mouse only; touch keeps the plain layout.
+(() => {
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".work-media").forEach((m) => {
+    const set = (k, v) => m.style.setProperty(k, v);
+    m.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") m.classList.add("live"); });
+    m.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = m.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      set("--cx", e.clientX - r.left + "px");
+      set("--cy", e.clientY - r.top + "px");
+      set("--gx", x * 100 + "%");
+      set("--gy", y * 100 + "%");
+      if (!still) {
+        set("--ry", ((x - 0.5) * 14).toFixed(2) + "deg");
+        set("--rx", ((0.5 - y) * 10).toFixed(2) + "deg");
+      }
+    });
+    m.addEventListener("pointerleave", () => {
+      m.classList.remove("live");
+      set("--rx", "0deg"); set("--ry", "0deg");
+    });
+  });
+})();
