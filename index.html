@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -77,6 +77,7 @@
         </div>
       </div>
 
+      <div class="hero-side">
       <aside class="now" aria-label="What I'm doing now">
         <p class="now-label"><span class="dot"></span> Right now</p>
         <ul>
@@ -85,6 +86,17 @@
           <li><strong>Open to</strong> new roles and collaborations</li>
         </ul>
       </aside>
+      <div class="tour-wrap">
+        <div class="tour" aria-hidden="true">
+        <svg class="tour-board" viewBox="0 0 8 8"></svg>
+        <span class="tour-knight"></span>
+      </div>
+      <button class="tour-toggle" type="button" aria-label="Pause the knight animation" aria-pressed="false">
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+      </button>
+      </div>
+      </div>
     </section>
 
     <section id="work" class="container section" aria-labelledby="work-title">
@@ -206,6 +218,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>

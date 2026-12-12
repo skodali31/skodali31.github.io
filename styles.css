@@ -19,6 +19,7 @@
   --serif: "Fraunces", Georgia, serif;
   --sans: Inter, system-ui, -apple-system, sans-serif;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --space-section: clamp(72px, 11vw, 136px);
   color-scheme: light;
 }
@@ -353,4 +354,44 @@ p { margin: 0; text-wrap: pretty; }
 
 @media (max-width: 480px) {
   .hero-cta .btn { flex: 1 1 100%; }
+}
+
+/* Knight's tour: Tempo's knight-move mark, animated in the hero's empty corner.
+   A knight hops in L-shaped moves over a faint dot board and leaves its trail.
+   Driven by WAAPI in script.js (transform and opacity only). */
+.hero-side { position: relative; }
+.tour-wrap { display: none; }
+@media (min-width: 900px) {
+  .tour-on .tour-wrap { display: flex; flex-direction: column; align-items: flex-end; margin-top: 32px; }
+  .tour { position: relative; width: 216px; aspect-ratio: 1; pointer-events: none; color: var(--accent); margin-right: -7px; }
+  .tour-board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tour-board .sq { fill: color-mix(in srgb, var(--muted) 38%, transparent); }
+  .tour-board .seen { fill: currentColor; opacity: 0; }
+  .tour-board .leg {
+    fill: none; stroke: currentColor; stroke-width: 1.75; vector-effect: non-scaling-stroke;
+    stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+  }
+  .tour-knight {
+    position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%;
+    display: grid; place-items: center; will-change: transform;
+  }
+  .tour-knight::before {
+    content: ""; width: 46%; height: 46%; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 3px 8px -2px rgba(0, 0, 0, .3);
+  }
+  .tour-toggle {
+    display: grid; place-items: center; margin: 4px -10px 0 0;
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    background: transparent; border: 0; color: var(--muted); opacity: .6;
+    transition: opacity .15s, color .15s, transform .15s var(--ease-out);
+  }
+  .tour-toggle:hover { opacity: 1; color: var(--accent); }
+  .tour-toggle:active { transform: scale(.92); }
+  .tour-toggle svg { width: 16px; height: 16px; }
+  .tour-toggle .i-play { display: none; }
+  .tour-toggle[aria-pressed="true"] .i-pause { display: none; }
+  .tour-toggle[aria-pressed="true"] .i-play { display: block; }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .tour-toggle { display: none; }
 }
