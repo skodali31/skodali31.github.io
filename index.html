@@ -114,8 +114,8 @@
           </a>
           <div class="work-body">
             <h3><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2c4a7a"/><g stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"><line x1="16" y1="10" x2="8.5" y2="22"/><line x1="16" y1="10" x2="16" y2="22"/><line x1="16" y1="10" x2="23.5" y2="22"/></g><circle cx="16" cy="9.5" r="3.4" fill="#fff"/><circle cx="8.5" cy="22.5" r="2.6" fill="#fff" fill-opacity=".55"/><circle cx="16" cy="22.5" r="2.6" fill="#fff" fill-opacity=".55"/><circle cx="23.5" cy="22.5" r="2.6" fill="#fff"/></svg> Tether</h3>
-            <p>Multi-agent orchestration with Claude. A supervisor plans the work, specialist agents use tools, and a reviewer agent checks the results. It has long-term memory, human-in-the-loop review, and full tracing and replay.</p>
-            <ul class="tags"><li>Python</li><li>LangGraph</li><li>FastAPI</li><li>Celery</li><li>ChromaDB</li><li>Docker</li></ul>
+            <p>Multi-agent orchestration with Claude. A Claude Opus supervisor breaks a task into dependent subtasks, four specialist agents run eight tools in parallel, and a reviewer checks each result, with four levels of human approval. RAG memory and tracing on every LLM and tool call helped fix a runaway agent: a task that used to fail after $2.71 now finishes for under $1.10, on a crash-safe backend with 149 tests and CI.</p>
+            <ul class="tags"><li>Python</li><li>LangGraph</li><li>FastAPI</li><li>Celery</li><li>Postgres</li><li>Redis</li><li>ChromaDB</li><li>Docker</li></ul>
             <div class="work-links">
               <a href="https://github.com/skodali31/tether">Code on GitHub <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a>
             </div>
@@ -128,8 +128,8 @@
           </a>
           <div class="work-body">
             <h3><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#8f7220"/><circle cx="9" cy="9" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="23" cy="9" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="9" cy="16" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="16" cy="16" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="23" cy="16" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="16" cy="23" r="1.3" fill="#fff" fill-opacity=".35"/><circle cx="23" cy="23" r="1.3" fill="#fff" fill-opacity=".35"/><path d="M9 23 V9 H16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".7"/><circle cx="9" cy="23" r="2.6" fill="#fff" fill-opacity=".55"/><circle cx="16" cy="9" r="3.4" fill="#fff"/></svg> Tempo</h3>
-            <p>Invent a chess variant, then play it. Write the rules in a short text file or build them by clicking, and Tempo turns them into a program that knows every legal move. Play your variant in the browser against a friend or the computer, and share it with a link. Code generated from a 35-line rules file runs as fast as a hand-written chess engine, and it matches Fairy-Stockfish move for move across 86,000 positions.</p>
-            <ul class="tags"><li>Rust</li><li>TypeScript</li><li>Compilers</li><li>Language design</li><li>Fuzzing</li></ul>
+            <p>Invent a chess variant, then play it. A compiler turns a short rules file into a playable variant, and the Rust it generates runs as fast as a hand-written engine (62M vs. 63M positions per second), checked against Fairy-Stockfish across 86,000 positions. The browser playground lets you write rules or click them together, play the computer in any variant, and share games by link, backed by 178 automated tests and a CI speed gate.</p>
+            <ul class="tags"><li>Rust</li><li>WebAssembly</li><li>React</li><li>TypeScript</li><li>GitHub Actions</li></ul>
             <div class="work-links">
               <a href="https://skodali31.github.io/tempo/">Try it live <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a>
               <a href="https://github.com/skodali31/tempo">Code on GitHub <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a>
@@ -143,8 +143,8 @@
           </a>
           <div class="work-body">
             <h3><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2f5bea"/><circle cx="11" cy="11" r="3.2" fill="#fff"/><circle cx="21" cy="11" r="3.2" fill="#fff" fill-opacity=".45"/><circle cx="11" cy="21" r="3.2" fill="#fff" fill-opacity=".45"/><circle cx="21" cy="21" r="3.2" fill="#fff"/></svg> Patternly</h3>
-            <p>An explain-first tutor for algorithm patterns. You explain the idea in plain words and it grades you, gives hints that are checked so they don't leak the answer, and schedules reviews with spaced repetition. Tutor quality is measured with evals.</p>
-            <ul class="tags"><li>Python</li><li>FastAPI</li><li>React</li><li>TypeScript</li><li>pgvector</li><li>AWS</li></ul>
+            <p>A Duolingo-style daily app for learning algorithm patterns. You explain a real-world problem in plain English and a Claude tutor gives hints, with streaks, spaced repetition, and email reminders. It runs on AWS as a full-stack app with a CI eval gate, 172 automated tests, and a one-click guest demo that needs no signup.</p>
+            <ul class="tags"><li>Python</li><li>FastAPI</li><li>React</li><li>TypeScript</li><li>Docker</li><li>AWS</li></ul>
             <div class="work-links">
               <a href="https://d1gzfqnjgnrior.cloudfront.net">Try it live <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a>
               <a href="https://github.com/skodali31/patternly">Code on GitHub <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a>
@@ -199,9 +199,9 @@
         </div>
         <div class="skills">
           <h3>Languages</h3>
-          <ul class="pills"><li>Python</li><li>C++</li><li>Java</li><li>SQL</li><li>HTML</li><li>CSS</li></ul>
+          <ul class="pills"><li>C++</li><li>Python</li><li>Java</li><li>SQL</li><li>TypeScript</li><li>Rust</li></ul>
           <h3>Tools &amp; frameworks</h3>
-          <ul class="pills"><li>LLMs</li><li>RAG</li><li>LangGraph</li><li>FastAPI</li><li>PostgreSQL</li><li>PyTorch</li><li>PySpark</li><li>Databricks</li><li>Docker</li><li>AWS</li><li>Git</li><li>Claude Code</li></ul>
+          <ul class="pills"><li>LLMs</li><li>RAG</li><li>LangGraph</li><li>FastAPI</li><li>PostgreSQL</li><li>Docker</li><li>AWS</li><li>Git</li><li>PyTorch</li><li>Claude Code</li></ul>
         </div>
       </div>
     </section>
