@@ -19,11 +19,31 @@ menuBtn.addEventListener("click", () => {
   const open = links.classList.toggle("open");
   menuBtn.setAttribute("aria-expanded", open);
 });
-links.addEventListener("click", (e) => {
-  if (e.target.tagName === "A") {
-    links.classList.remove("open");
-    menuBtn.setAttribute("aria-expanded", "false");
+const closeMenu = () => {
+  links.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+};
+links.addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
+// Close on Escape (returning focus to the button) or on a tap outside the menu
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && links.classList.contains("open")) { closeMenu(); menuBtn.focus(); }
+});
+document.addEventListener("click", (e) => {
+  if (links.classList.contains("open") && !e.target.closest(".nav nav")) closeMenu();
+});
+
+// Copy email address
+const copyBtn = document.querySelector(".copy-btn");
+copyBtn?.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(document.querySelector(".email").textContent);
+    copyBtn.textContent = "Copied ✓";
+  } catch (e) {
+    getSelection().selectAllChildren(document.querySelector(".email"));   // fall back to selecting it
+    copyBtn.textContent = "Selected";
   }
+  clearTimeout(copyBtn._t);
+  copyBtn._t = setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
 });
 
 // Reveal sections on scroll
