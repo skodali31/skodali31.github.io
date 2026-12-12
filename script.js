@@ -46,18 +46,6 @@ copyBtn?.addEventListener("click", async () => {
   copyBtn._t = setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
 });
 
-// Reveal sections on scroll
-const observer = new IntersectionObserver(
-  (entries) => entries.forEach((e) => {
-    if (e.isIntersecting) {
-      e.target.classList.add("visible");
-      observer.unobserve(e.target);
-    }
-  }),
-  { threshold: 0.12 }
-);
-document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-
 // Highlight the nav link for the section currently on screen
 const navLinks = [...document.querySelectorAll(".nav-links a")];
 const sections = navLinks.map((a) => document.querySelector(a.getAttribute("href")));
