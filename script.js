@@ -266,3 +266,126 @@ updateRace(false);
   addEventListener("resize", queue);
   update();
 })();
+
+// About: an ASCII runner. A stick figure is drawn on a hidden canvas each
+// frame, then sampled into characters. It scrambles in from noise when it
+// first scrolls into view, and scatters around the pointer.
+(() => {
+  const pre = document.querySelector(".ascii-art");
+  if (!pre) return;
+  const COLS = 34, ROWS = 20, CW = 4, CH = 7;
+  const W = COLS * CW, H = ROWS * CH;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const RAMP = " .:-=+*#%@";
+  const NOISE = "!#$%&*+=?<>/\\|~^";
+  const rnd = () => NOISE[(Math.random() * NOISE.length) | 0];
+  const rad = (d) => (d * Math.PI) / 180;
+  // A point reached from (x, y) by a limb of length l at angle a from straight down.
+  const limb = (x, y, l, a) => [x + l * Math.sin(rad(a)), y + l * Math.cos(rad(a))];
+  const line = (pts) => {
+    g.beginPath(); g.moveTo(...pts[0]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(...pts[i]);
+    g.stroke();
+  };
+
+  const draw = (t, ground) => {
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = g.fillStyle = "#000";
+    g.lineCap = g.lineJoin = "round";
+    const bob = 4 * Math.abs(Math.cos(t));
+    const hip = [W * 0.46, 81 - bob];
+    const sh = limb(...hip, 32, 180 - 14); // torso leans forward
+    const leg = (p) => {
+      const th = 34 * Math.sin(p);
+      const flex = 12 + 78 * Math.max(0, Math.sin(p - 1.9));
+      const knee = limb(...hip, 27, th);
+      line([hip, knee, limb(...knee, 27, th - flex)]);
+    };
+    const arm = (p) => {
+      const u = -38 * Math.sin(p);
+      const el = limb(...sh, 19, u);
+      line([sh, el, limb(...el, 17, u + 95)]);
+    };
+    g.lineWidth = 9;
+    leg(t + Math.PI); arm(t);              // far side
+    g.lineWidth = 11;
+    line([hip, sh]);
+    leg(t); arm(t + Math.PI);              // near side
+    g.beginPath(); g.arc(sh[0] + 7, sh[1] - 16, 10, 0, 7); g.fill();
+    // ground: dashes sliding left
+    g.lineWidth = 2;
+    for (let x = -ground; x < W; x += 16) line([[x, H - 3], [x + 7, H - 3]]);
+  };
+
+  const sample = () => {
+    const d = g.getImageData(0, 0, W, H).data;
+    const cov = new Float32Array(COLS * ROWS);
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        let s = 0;
+        for (let y = 0; y < CH; y++)
+          for (let x = 0; x < CW; x++) s += d[((r * CH + y) * W + c * CW + x) * 4 + 3];
+        cov[r * COLS + c] = s / (CW * CH * 255);
+      }
+    return cov;
+  };
+
+  const reveal = new Float32Array(COLS * ROWS); // per-cell settle time (ms)
+  let start = 0, pointer = null;
+  const render = (t, ground, now) => {
+    draw(t, ground);
+    const cov = sample();
+    let out = "";
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const i = r * COLS + c, v = cov[i];
+        let ch = v < 0.04 ? " " : RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(v * (RAMP.length - 1)))];
+        if (now - start < reveal[i]) ch = Math.random() < 0.55 ? rnd() : " ";
+        else if (pointer) {
+          const dx = c - pointer[0], dy = (r - pointer[1]) * 1.8, dist = Math.hypot(dx, dy);
+          if (dist < 5 && Math.random() < 1 - dist / 5) ch = ch === " " ? (Math.random() < 0.35 ? rnd() : " ") : rnd();
+        }
+        out += ch;
+      }
+      out += "\n";
+    }
+    pre.textContent = out;
+  };
+
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    render(0.9, 0, Infinity);
+    return;
+  }
+
+  for (let i = 0; i < reveal.length; i++)
+    reveal[i] = (i % COLS) * 22 + Math.random() * 260; // sweep left to right
+  let visible = false, started = false, last = 0, phase = 0, ground = 0, raf = 0;
+  const tick = (now) => {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    if (now - last >= 1000 / 24) {              // ASCII reads best a little choppy
+      const dt = last ? Math.min(now - last, 100) : 0;
+      last = now;
+      phase += dt * 0.0105;
+      ground = (ground + dt * 0.11) % 16;
+      render(phase, ground, now);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const go = () => { if (!raf && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !started) { started = true; start = performance.now(); }
+    go();
+  }).observe(pre);
+  document.addEventListener("visibilitychange", go);
+  pre.parentElement.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = pre.getBoundingClientRect();
+    pointer = [((e.clientX - r.left) / r.width) * COLS, ((e.clientY - r.top) / r.height) * ROWS];
+  });
+  pre.parentElement.addEventListener("pointerleave", () => { pointer = null; });
+  render(0, 0, Infinity); // something sensible before the first frame
+})();

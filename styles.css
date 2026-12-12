@@ -274,8 +274,21 @@ p { margin: 0; text-wrap: pretty; }
 /* ---------- About ---------- */
 .about-grid { display: grid; gap: 40px; }
 @media (min-width: 900px) { .about-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 72px; } }
-.about-text { display: grid; gap: 18px; }
+.about-text { display: grid; gap: 18px; align-content: start; }
 .about-text p { color: var(--muted); font-size: 1.075rem; max-width: 62ch; }
+.about-side { display: grid; gap: 24px; align-self: start; min-width: 0; }
+/* ASCII redraw: a runner drawn in characters, re-rendered every frame. */
+.ascii {
+  margin: 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 20px 16px; container-type: inline-size;
+}
+.ascii-art {
+  margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: min(calc(100cqi / 34 / .6), 17px); width: fit-content; margin-inline: auto; line-height: 1.1; letter-spacing: 0;
+  color: var(--accent); white-space: pre; overflow: hidden; user-select: none;
+  min-height: calc(20 * 1.1em);
+}
+.ascii figcaption { margin-top: 10px; color: var(--muted); font-size: .92rem; }
 .skills { background: var(--sage); border-radius: var(--radius); padding: 28px; align-self: start; }
 .skills h3 { font-size: 1.15rem; margin-bottom: 14px; }
 .skills h3 + .pills { margin-bottom: 26px; }
