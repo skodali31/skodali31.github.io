@@ -555,3 +555,61 @@ html.intro .intro-screen {
 .intro-slot span { grid-area: 1 / 1; line-height: 1.4; text-align: center; transform: translateY(110%); }
 /* Hold the hero's own entrance until the window opens. */
 html.intro:not(.intro-open) .hero-text > *, html.intro:not(.intro-open) .now { animation-play-state: paused; }
+
+/* ---------- Liquid glass ----------
+   From the MotionSites liquid-glass recipe, adapted to warm paper: a
+   translucent frosted fill and a gradient hairline rim (bright at the top
+   and bottom, gone at the sides). Slow colour fields drift behind the page
+   so the glass has something to bend. */
+:root { --blob-1: #6f9bd1; --blob-2: #ecc47a; --blob-3: #9fbcae; --blob-o: .26;
+  --rim-hi: rgba(255, 255, 255, .95); --rim-lo: rgba(43, 36, 32, .12);
+  --glass-fill: 52%; --glass-shadow: 0 12px 32px -14px rgba(40, 30, 20, .22); }
+:root[data-theme="dark"] { --blob-1: #2f5d8a; --blob-2: #6b5326; --blob-3: #34574a; --blob-o: .32;
+  --rim-hi: rgba(255, 255, 255, .26); --rim-lo: rgba(255, 255, 255, .06);
+  --glass-fill: 50%; --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, .6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --blob-1: #2f5d8a; --blob-2: #6b5326; --blob-3: #34574a; --blob-o: .32;
+    --rim-hi: rgba(255, 255, 255, .26); --rim-lo: rgba(255, 255, 255, .06);
+    --glass-fill: 50%; --glass-shadow: 0 14px 34px -14px rgba(0, 0, 0, .6); }
+}
+.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.ambient span {
+  position: absolute; width: 52vmax; height: 52vmax; border-radius: 50%;
+  filter: blur(70px); opacity: var(--blob-o); will-change: transform;
+  animation: drift 38s ease-in-out infinite alternate;
+}
+.ambient span:nth-child(1) { background: var(--blob-1); top: -18vmax; right: -14vmax; }
+.ambient span:nth-child(2) { background: var(--blob-2); bottom: -24vmax; left: -16vmax; animation-duration: 46s; animation-delay: -12s; }
+.ambient span:nth-child(3) { background: var(--blob-3); top: 30vh; left: 38vw; width: 34vmax; height: 34vmax; animation-duration: 52s; animation-delay: -24s; }
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-8vw, 6vh) scale(1.08); }
+  100% { transform: translate(6vw, -4vh) scale(.94); }
+}
+.glass {
+  position: relative; border: 0;
+  background: color-mix(in srgb, var(--glass-tint, var(--surface)) var(--glass-fill), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 1px var(--rim-hi), var(--glass-shadow);
+}
+.glass::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.4px; pointer-events: none;
+  background: linear-gradient(180deg, var(--rim-hi) 0%, color-mix(in srgb, var(--rim-hi) 35%, transparent) 20%,
+    transparent 40%, transparent 60%, var(--rim-lo) 80%, color-mix(in srgb, var(--rim-lo) 100%, var(--rim-hi) 40%) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite: exclude;
+}
+.skills.glass { --glass-tint: var(--sage); }
+.btn-soft.glass { --glass-tint: var(--accent-soft); --glass-fill: 70%; box-shadow: inset 0 1px 1px var(--rim-hi); }
+.nav-links.glass { padding: 5px; border-radius: 999px; box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
+.theme-toggle.glass, .menu-toggle.glass { box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
+.nav { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+@media (max-width: 720px) {
+  .nav-links.glass { position: absolute; z-index: 5; border-radius: 18px; padding: 8px; background: var(--surface); box-shadow: inset 0 1px 1px var(--rim-hi), var(--shadow); }
+}
+@media (prefers-reduced-motion: reduce) { .ambient span { animation: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { --glass-fill: 92%; }
+}

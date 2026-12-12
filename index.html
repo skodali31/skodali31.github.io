@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -47,6 +47,7 @@
   </script>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="intro-screen" aria-hidden="true">
     <div class="intro-row">
       <span class="intro-word">Sai</span>
@@ -72,15 +73,15 @@
     <div class="container nav-inner">
       <a href="#top" class="logo">Sai Kodali<span>.</span></a>
       <nav aria-label="Main">
-        <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
-        <ul class="nav-links" id="nav-links">
+        <button class="menu-toggle glass" aria-expanded="false" aria-controls="nav-links">Menu</button>
+        <ul class="nav-links glass" id="nav-links">
           <li><a href="#work">Projects</a></li>
           <li><a href="#experience">Experience</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#contact">Contact</a></li>
         </ul>
       </nav>
-      <button class="theme-toggle" aria-label="Switch light or dark mode">
+      <button class="theme-toggle glass" aria-label="Switch light or dark mode">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
       </button>
     </div>
@@ -95,12 +96,12 @@
         <p class="lead">I'm a student at the University of Michigan who builds AI systems, learning tools, and the occasional chess engine.</p>
         <div class="hero-cta">
           <a href="#work" class="btn btn-primary">See my work <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
-          <a href="#contact" class="btn btn-soft">Get in touch</a>
+          <a href="#contact" class="btn btn-soft glass">Get in touch</a>
         </div>
       </div>
 
       <div class="hero-side">
-      <aside class="now" aria-label="What I'm doing now">
+      <aside class="now glass" aria-label="What I'm doing now">
         <p class="now-label"><span class="dot"></span> Right now</p>
         <ul>
           <li><strong>Just shipped</strong> <a href="https://skodali31.github.io/tempo/">Tempo</a>, my chess-variant engine in Rust, with a browser playground</li>
@@ -108,7 +109,7 @@
           <li><strong>Open to</strong> new roles and collaborations</li>
         </ul>
       </aside>
-      <figure class="demo" aria-labelledby="demo-cap">
+      <figure class="demo glass" aria-labelledby="demo-cap">
         <div class="demo-bar">
           <a class="demo-file" href="https://skodali31.github.io/tempo/">rules.tempo</a>
           <button class="demo-toggle" type="button" aria-pressed="false" aria-label="Pause the Tempo demo">
@@ -226,11 +227,11 @@
           <p>Away from the keyboard, I'm usually on a long run, playing chess or basketball, watching UFC or anime, playing Elden Ring, or losing Elo on Marvel Rivals.</p>
         </div>
         <div class="about-side">
-          <figure class="ascii">
+          <figure class="ascii glass">
             <pre class="ascii-art" aria-hidden="true"></pre>
             <figcaption>Usually on a long run.</figcaption>
           </figure>
-        <div class="skills">
+        <div class="skills glass">
           <h3>Languages</h3>
           <ul class="pills"><li>C++</li><li>Python</li><li>Java</li><li>SQL</li><li>TypeScript</li><li>Rust</li></ul>
           <h3>Tools &amp; frameworks</h3>
