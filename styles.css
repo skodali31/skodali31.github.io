@@ -519,42 +519,40 @@ p { margin: 0; text-wrap: pretty; }
   .demo-board { --cell: 24px; }
 }
 
-/* Entry animation, built from MotionSites recipes (Wild Pil's opening
-   pill, split-text cascade, rotating word slot). A hairline between "Sai" and
-   "Kodali" opens into a pill-shaped window; the projects flick past inside
-   it, then the window grows until it is the page. The pill is a hole: its
-   huge paper-coloured box-shadow is the curtain. */
+/* Entry animation: "the full stop opens the page". The name cascades in,
+   the blue full stop from the logo drops into place, then it becomes an
+   iris that opens onto the site while the name glides into the hero and
+   becomes the real headline. The iris is a hole: a circle whose huge
+   paper-coloured box-shadow is the curtain. */
 .intro-screen { display: none; }
 html.intro { overflow: hidden; }
 html.intro .intro-screen {
   display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000;
-  --fs: min(15vh, 10vw); --pw: 3em; --ph: 1.3em; font-size: var(--fs); cursor: pointer;
+  background: var(--bg); cursor: pointer;
 }
-@media (max-width: 600px) { html.intro .intro-screen { --fs: 13vw; --pw: 1.7em; --ph: 1em; } }
-.intro-row { position: relative; display: flex; align-items: center; gap: .05em; height: var(--ph); }
-.intro-pill {
-  position: relative; display: block; flex: none; overflow: hidden;
-  width: .03em; height: 0; border-radius: 999px;
-  box-shadow: 0 0 0 300vmax var(--bg); background: var(--text);
+html.intro .intro-screen.open { background: transparent; }
+.intro-iris {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; border-radius: 50%; visibility: hidden;
+  box-shadow: 0 0 0 300vmax var(--bg);
 }
-.intro-pill img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 20%; opacity: 0;
+.intro-screen.open .intro-iris { visibility: visible; }
+.intro-name {
+  position: relative; z-index: 1; margin: 0; white-space: nowrap;
+  font-family: var(--serif); font-weight: 600; font-size: min(15vh, 13vw);
+  letter-spacing: -0.035em; line-height: 1; color: var(--text);
 }
-.intro-word {
-  position: relative; z-index: 1; display: inline-flex; overflow: hidden; padding: .04em 0 .1em;
-  font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; line-height: 1; color: var(--text);
+.intro-name .iw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .12em; margin-bottom: -.12em; }
+.intro-name .ic { display: inline-block; transform: translateY(115%); }
+.intro-dot { position: relative; display: inline-block; color: transparent; }
+.intro-dot::after {             /* the full stop, drawn as a true circle */
+  content: ""; position: absolute; left: 50%; bottom: .07em;
+  width: .2em; height: .2em; margin-left: -.1em; border-radius: 50%; background: var(--accent);
 }
-.intro-word .ic { display: inline-block; transform: translateY(110%); }
-.intro-slot {
-  position: absolute; left: 50%; top: 100%; z-index: 1; margin-top: .16em; transform: translateX(-50%);
-  display: grid; height: 1.4em; overflow: hidden;
-  font-family: var(--sans); font-size: max(13px, .12em); font-weight: 600; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--muted);
-}
-.intro-slot span { grid-area: 1 / 1; line-height: 1.4; text-align: center; transform: translateY(110%); }
-/* Hold the hero's own entrance until the window opens. */
+/* Hold the hero until the iris opens; the headline stays hidden because the
+   intro's name lands on it and becomes it. */
 html.intro:not(.intro-open) .hero-text > *, html.intro:not(.intro-open) .now { animation-play-state: paused; }
+html.intro .hero h1 { visibility: hidden; animation: none; }
+html.intro-done .hero h1 { animation: none; }
 
 /* ---------- Liquid glass ----------
    From the MotionSites liquid-glass recipe, adapted to warm paper: a

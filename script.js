@@ -425,15 +425,22 @@ updateRace(false);
   const screen = document.querySelector(".intro-screen");
   if (!screen || !html.classList.contains("intro")) return;
   try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
-  const pill = screen.querySelector(".intro-pill");
-  const row = screen.querySelector(".intro-row");
-  const words = [...screen.querySelectorAll(".intro-word")];
-  const shots = [...pill.querySelectorAll("img")];
-  const names = [...screen.querySelectorAll(".intro-slot span")];
-  // Split each word into letters for the cascade.
-  const letters = words.map((w) => {
-    const t = w.textContent; w.textContent = "";
-    return [...t].map((c) => { const s = document.createElement("span"); s.className = "ic"; s.textContent = c; w.append(s); return s; });
+  scrollTo(0, 0);
+  const name = screen.querySelector(".intro-name");
+  const dot = screen.querySelector(".intro-dot");
+  const iris = screen.querySelector(".intro-iris");
+  const h1 = document.querySelector(".hero h1");
+  // Split the words' text into letters for the cascade (the dot stays whole).
+  const letters = [];
+  name.querySelectorAll(".iw").forEach((w) => {
+    [...w.childNodes].filter((n) => n.nodeType === 3).forEach((n) => {
+      const frag = document.createDocumentFragment();
+      for (const c of n.textContent) {
+        const sp = document.createElement("span"); sp.className = "ic"; sp.textContent = c;
+        frag.append(sp); letters.push(sp);
+      }
+      n.replaceWith(frag);
+    });
   });
   const anims = [];
   let ended = false;
@@ -441,61 +448,53 @@ updateRace(false);
     if (ended) return;
     ended = true;
     anims.forEach((a) => a.cancel());
+    html.classList.add("intro-done");
     html.classList.remove("intro", "intro-open");
     ["keydown", "wheel", "touchmove"].forEach((e) => removeEventListener(e, end));
   };
   screen.addEventListener("click", end);
   ["keydown", "wheel", "touchmove"].forEach((e) => addEventListener(e, end, { passive: true }));
 
-  const OUT = "cubic-bezier(.23, 1, .32, 1)", IN_OUT = "cubic-bezier(.77, 0, .175, 1)", IN = "cubic-bezier(.7, 0, .84, 0)";
-  const play = (el, frames, opts) => { const a = el.animate(frames, { fill: "both", ...opts }); anims.push(a); return a; };
+  const OUT = "cubic-bezier(.23, 1, .32, 1)", IN_OUT = "cubic-bezier(.77, 0, .175, 1)", SPRING = "cubic-bezier(.34, 1.56, .64, 1)";
+  const play = (el, frames, opts, pseudo) => {
+    const a = el.animate(frames, { fill: "both", ...opts, ...(pseudo ? { pseudoElement: pseudo } : {}) });
+    anims.push(a); return a;
+  };
+  // Text box of a run of glyphs, independent of padding and masks.
+  const textRect = (from, to) => { const r = document.createRange(); r.setStartBefore(from); r.setEndAfter(to); return r.getBoundingClientRect(); };
 
   const run = () => {
     if (ended) return;
-    const cs = getComputedStyle(screen);
-    const pw = cs.getPropertyValue("--pw").trim() || "3em", ph = cs.getPropertyValue("--ph").trim() || "1.3em";
-    // 1. Letters rise out of their masks; the hairline draws from the middle.
-    letters.flat().forEach((c, i) =>
-      play(c, [{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 750, delay: 60 + i * 40, easing: OUT }));
-    play(pill, [{ height: "0em" }, { height: ".86em" }], { duration: 450, delay: 350, easing: "cubic-bezier(.5,0,.3,1)" });
-    // 2. The line opens: slit, circle, pill. The halves are pushed apart.
-    play(pill, [
-      { width: ".03em", height: ".86em", offset: 0 },
-      { width: ".18em", height: ".86em", offset: .25, easing: "cubic-bezier(.45,0,.3,1)" },
-      { width: ".86em", height: ".86em", offset: .55, easing: "cubic-bezier(.4,0,.2,1)" },
-      { width: pw, height: ph, offset: 1 },
-    ], { duration: 1000, delay: 900, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" });
-    play(row, [{ gap: ".05em" }, { gap: ".13em" }], { duration: 1000, delay: 900, easing: "cubic-bezier(.4,0,.2,1)" });
-    // 3. The work flicks past inside the window, each name rolling in below.
-    const SLOT = 560, FIRST = 1150;
-    shots.forEach((img, i) => {
-      const at = FIRST + i * SLOT, last = i === shots.length - 1;
-      play(img, last
-        ? [{ opacity: 0, transform: "scale(1.12)" }, { opacity: 1, transform: "scale(1)" }]
-        : [{ opacity: 0, transform: "scale(1.12)", offset: 0 }, { opacity: 1, transform: "scale(1.02)", offset: .35 },
-           { opacity: 1, transform: "scale(1)", offset: 1 }],
-        { duration: last ? 600 : SLOT + 200, delay: at, easing: OUT });
-      play(names[i], last
-        ? [{ transform: "translateY(110%)" }, { transform: "none" }]
-        : [{ transform: "translateY(110%)", offset: 0 }, { transform: "none", offset: .3 },
-           { transform: "none", offset: .8 }, { transform: "translateY(-110%)", offset: 1 }],
-        { duration: last ? 450 : SLOT, delay: at, easing: OUT });
-    });
-    // 4. The window grows until it is the page; the screenshot clears first so
-    //    the real site shows through, and the name falls away to the sides.
-    const GROW = FIRST + shots.length * SLOT + 250;
-    const scale = (Math.hypot(innerWidth, innerHeight) * 1.15) / (parseFloat(cs.fontSize) * parseFloat(ph));
-    setTimeout(() => { if (!ended) html.classList.add("intro-open"); }, GROW);
-    play(pill, [{ backgroundColor: getComputedStyle(pill).backgroundColor }, { backgroundColor: "transparent" }],
-      { duration: 10, delay: GROW, fill: "forwards" });
-    shots.forEach((img) => play(img, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: GROW, easing: "ease-out", fill: "forwards" }));
-    play(names[names.length - 1], [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: GROW, fill: "forwards" });
-    letters.flat().forEach((c, i) =>
-      play(c, [{ transform: "none" }, { transform: "translateY(-115%)" }],
-        { duration: 420, delay: GROW - 480 + i * 25, easing: IN, fill: "forwards" }));
-    play(pill, [{ transform: "scale(1)" }, { transform: `scale(${scale.toFixed(2)})` }],
-      { duration: 900, delay: GROW, easing: IN_OUT }).finished.then(end, () => {});
+    // 1. Letters rise out of their masks.
+    letters.forEach((c, i) =>
+      play(c, [{ transform: "translateY(115%)" }, { transform: "none" }], { duration: 800, delay: 80 + i * 45, easing: OUT }));
+    // 2. The full stop drops in with a small bounce.
+    play(dot, [{ transform: "translateY(-1.1em)", opacity: 0 }, { transform: "none", opacity: 1 }],
+      { duration: 650, delay: 1000, easing: SPRING });
+    // 3. The full stop becomes an iris; the name glides onto the headline.
+    const OPEN = 1950, DUR = 1050;
+    setTimeout(() => {
+      if (ended) return;
+      const d = dot.getBoundingClientRect(), fs = parseFloat(getComputedStyle(name).fontSize);
+      const cx = d.left + d.width / 2, cy = d.bottom - fs * 0.17, r = fs * 0.1;
+      Object.assign(iris.style, { left: cx - r + "px", top: cy - r + "px", width: 2 * r + "px", height: 2 * r + "px" });
+      const far = Math.max(Math.hypot(cx, cy), Math.hypot(innerWidth - cx, cy), Math.hypot(cx, innerHeight - cy), Math.hypot(innerWidth - cx, innerHeight - cy));
+      screen.classList.add("open");
+      html.classList.add("intro-open");
+      play(dot, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" }, "::after");
+      // ...and a plain ink full stop takes its place as the name lands.
+      play(dot, [{ color: "transparent" }, { color: getComputedStyle(name).color }],
+        { duration: 400, delay: DUR - 450, easing: "ease-out", fill: "forwards" });
+      play(iris, [{ transform: "scale(1)" }, { transform: `scale(${(far / r * 1.04).toFixed(1)})` }],
+        { duration: DUR, easing: IN_OUT, fill: "forwards" });
+      // FLIP: move and scale the intro name onto the hidden hero headline.
+      const from = textRect(letters[0], dot), to = textRect(h1.firstChild, h1.lastChild);
+      const n = name.getBoundingClientRect(), k = parseFloat(getComputedStyle(h1).fontSize) / fs;
+      name.style.transformOrigin = `${from.left - n.left}px ${from.top - n.top}px`;
+      play(name, [{ transform: "none" }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${(to.width / from.width).toFixed(4)}, ${k.toFixed(4)})` }],
+        { duration: DUR, easing: IN_OUT, fill: "forwards" }).finished.then(end, () => {});
+    }, OPEN);
   };
-  const ready = [document.fonts ? document.fonts.ready : null, ...shots.map((i) => i.decode().catch(() => {}))];
-  Promise.race([Promise.all(ready), new Promise((r) => setTimeout(r, 1500))]).then(run);
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(run);
 })();

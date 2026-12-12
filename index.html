@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -41,6 +41,7 @@
       if (!sessionStorage.getItem("introSeen") && !location.hash &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("intro");
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
         setTimeout(() => document.documentElement.classList.remove("intro"), 7000);
       }
     } catch (e) {}
@@ -49,16 +50,9 @@
 <body>
   <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="intro-screen" aria-hidden="true">
-    <div class="intro-row">
-      <span class="intro-word">Sai</span>
-      <span class="intro-pill">
-        <img src="assets/projects/tether-800.jpg" alt="" decoding="async" />
-        <img src="assets/projects/tempo-800.jpg" alt="" decoding="async" />
-        <img src="assets/projects/patternly-800.jpg" alt="" decoding="async" />
-      </span>
-      <span class="intro-word">Kodali</span>
-      <span class="intro-slot"><span>Tether</span><span>Tempo</span><span>Patternly</span></span>
-    </div>
+    <span class="intro-iris"></span>
+    <p class="intro-name"><span class="iw">Sai</span> <span class="iw">Kodali<span class="intro-dot">.</span></span></p>
+  </div>
   </div>
   </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -259,6 +253,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>
