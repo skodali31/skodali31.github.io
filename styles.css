@@ -370,62 +370,54 @@ p { margin: 0; text-wrap: pretty; }
   .nav-links, .btn, .theme-toggle { transition: none; }
 }
 
-/* Running: the page is a 5K cross-country course. A thin elevation
-   profile with course flags at each kilometre; the runner follows the
-   terrain as you scroll, turns around when you scroll up, and shows the
-   distance covered. Kept low-contrast so it doesn't pull focus. */
-.nav { overflow-x: clip; }
-.race { position: relative; height: 14px; margin-bottom: 2px; }
-.course { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.trail, .trail-done { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
-.trail { stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.trail-done { stroke: var(--accent); stroke-width: 2.5; }
-
-.km {                                   /* small XC course flag */
-  position: absolute; width: 1.5px; height: 9px; margin-left: -1px;
-  background: color-mix(in srgb, var(--muted) 55%, transparent); transform: translateY(-100%);
+/* Running: the page is a 5K. The header's bottom edge is the course, a
+   hairline that fills with the accent as you scroll, with a tick at each
+   kilometre. A small ink runner rides the line; its legs are driven by how
+   far you scroll, so it runs only while you do and turns to face the way
+   you are going. A quiet distance readout rides beside it. */
+.race { position: relative; height: 26px; margin-top: -14px; pointer-events: none; }
+.race.container { padding-inline: 0; width: calc(100% - 40px); max-width: 1080px; }
+.track {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--border);
 }
-.km::after {
-  content: ""; position: absolute; left: 1.5px; top: 0; width: 6px; height: 4.5px;
-  background: color-mix(in srgb, var(--muted) 55%, transparent);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  transition: background .3s;
+.track-done {
+  position: absolute; left: 0; top: -.5px; height: 2px; width: 100%;
+  background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0));
 }
-.km.passed, .km.passed::after { background: var(--accent); }
-
-.runner-pos { position: absolute; left: 0; top: 0; }
+.km {                                   /* kilometre tick */
+  position: absolute; bottom: 0; width: 1px; height: 5px; margin-left: -.5px;
+  background: var(--border); transition: background-color .3s var(--ease-out), height .3s var(--ease-out);
+}
+.km.passed { background: var(--accent); height: 7px; }
+.runner-pos { position: absolute; left: 0; bottom: 1px; will-change: transform; }
 .runner {
-  position: absolute; left: -9px; top: -17px; font-size: 17px; line-height: 1;
-  transform: scaleX(-1); transition: transform .15s;
+  position: absolute; left: -12px; bottom: -2px; width: 24px; height: 28px; overflow: visible;
+  transition: transform .25s var(--ease-out);
 }
-.race.back .runner { transform: scaleX(1); }
-.stride { display: inline-block; }
-.race.moving .stride { animation: stride .32s ease-in-out infinite; }
-@keyframes stride {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(-3px) rotate(-6deg); }
-}
+.race.back .runner { transform: scaleX(-1); }
+.runner .head { fill: var(--text); }
+.runner .body { fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pace {
-  position: absolute; right: 14px; top: 6px; white-space: nowrap;
-  padding: 2px 8px; border-radius: 999px; background: var(--text); color: var(--bg);
-  font-size: .7rem; font-weight: 600; font-variant-numeric: tabular-nums;
-  opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .2s; pointer-events: none;
+  position: absolute; left: 14px; bottom: 4px; white-space: nowrap;
+  font-size: .72rem; font-weight: 600; letter-spacing: .01em; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 0; transform: translateY(2px); transition: opacity .25s var(--ease-out), transform .25s var(--ease-out), color .25s;
 }
-.race.moving .pace, .race.done .pace { opacity: 1; transform: none; }
-.race.done .pace, .race.go .pace { background: var(--accent); color: var(--on-accent); }
-.race.start .pace, .race.go .pace { opacity: 1; transform: none; }
-.race.early .pace { right: auto; left: 14px; }       /* near the start, show the tag to the right */
-.start-line {                           /* double start line at the left end */
-  position: absolute; left: 3px; top: 1px; width: 4px; height: 11px;
-  border-left: 1.5px solid color-mix(in srgb, var(--muted) 60%, transparent);
-  border-right: 1.5px solid color-mix(in srgb, var(--muted) 60%, transparent);
+.race.moving .pace, .race.start .pace, .race.done .pace { opacity: 1; transform: none; }
+.race.done .pace { color: var(--accent); }
+.race.late .pace { left: auto; right: 16px; }   /* near the finish, read on the left */
+.finish {                                       /* small chequered flag */
+  position: absolute; right: 0; bottom: 0; width: 1px; height: 14px; background: var(--muted);
 }
-.finish { position: absolute; right: 4px; top: -9px; font-size: 13px; line-height: 1; opacity: .5; transform-origin: bottom left; }
-.race.done .finish { opacity: 1; animation: wave .6s ease-in-out 3; }
-@keyframes wave { 50% { transform: rotate(-14deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .race.moving .stride, .race.done .finish { animation: none; }
+.finish::after {
+  content: ""; position: absolute; right: 1px; top: 0; width: 9px; height: 6px;
+  background: repeating-conic-gradient(var(--text) 0 25%, var(--bg) 0 50%) 0 0 / 3px 3px;
+  border: .5px solid var(--text); transform-origin: right center; transition: transform .4s var(--ease-out);
 }
+.race.done .finish::after { animation: wave .5s ease-in-out 3; }
+@keyframes wave { 50% { transform: skewY(-12deg) scaleX(.85); } }
+@media (prefers-reduced-motion: reduce) { .race.done .finish::after { animation: none; } }
 
 @media (max-width: 480px) {
   .hero-cta .btn { flex: 1 1 100%; }

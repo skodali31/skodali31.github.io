@@ -58,68 +58,87 @@ const spy = new IntersectionObserver(
 );
 sections.forEach((s) => s && spy.observe(s));
 
-// Runner bar: the page is a 5K cross-country course. Draws a rolling
-// elevation profile, fills the covered part as you scroll, and moves the
-// runner along the terrain. The runner strides while you move, turns
-// around when you scroll up, and shows the distance covered.
-const race = document.querySelector(".race");
-const H = 14;                                        // course height in px
-const terrain = (t) =>                               // gentle rolling hills, y in px
-  H - 4 - 2.6 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (1.6 * t - 0.15)))
-        - 1.6 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (4.3 * t + 0.4)));
-const pts = [];
-for (let i = 0; i <= 200; i++) pts.push(`${(i / 200) * 1000},${terrain(i / 200).toFixed(2)}`);
-const d = "M" + pts.join(" L");
-race.querySelector(".trail").setAttribute("d", d);
-race.querySelector(".trail-done").setAttribute("d", d);
-const coveredRect = race.querySelector(".covered-rect");
-const runnerPos = race.querySelector(".runner-pos");
-const pace = race.querySelector(".pace");
+// Runner bar: the page is a 5K. The header's bottom hairline fills as you
+// scroll, with ticks at each kilometre. The runner's stride phase comes from
+// how far you have scrolled, so it runs only while you scroll; when you stop,
+// it eases to a standstill. It turns to face the direction you scroll.
+(() => {
+  const race = document.querySelector(".race");
+  if (!race) return;
+  const pos = race.querySelector(".runner-pos");
+  const body = race.querySelector(".runner .body");
+  const pace = race.querySelector(".pace");
+  const ticks = [1, 2, 3, 4].map((k) => {
+    const t = document.createElement("span");
+    t.className = "km"; t.style.left = k * 20 + "%";
+    race.append(t); return t;
+  });
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const rad = Math.PI / 180;
+  // Two-segment limb from (x, y) at angle a (deg from straight down), bend b.
+  const limb = (x, y, a, b, l1, l2) => {
+    const kx = x + Math.sin(a * rad) * l1, ky = y + Math.cos(a * rad) * l1;
+    const c = a + b;
+    return `M${x},${y} L${kx.toFixed(2)},${ky.toFixed(2)} L${(kx + Math.sin(c * rad) * l2).toFixed(2)},${(ky + Math.cos(c * rad) * l2).toFixed(2)}`;
+  };
+  // Pose at stride phase ph (radians) and intensity amp (0 standing, 1 running).
+  const pose = (ph, amp) => {
+    const s = Math.sin(ph), bob = -Math.abs(Math.cos(ph)) * 1.2 * amp;
+    const lean = 10 * amp, hx = -lean * 0.12, hy = -9 + bob;          // hip
+    const sx = hx + Math.sin(lean * rad) * 8, sy = hy - 8;             // shoulder
+    const thigh = (t, side) => 38 * amp * t + 15 * (1 - amp) * side;
+    const knee = (t) => -(14 + 70 * Math.max(0, -t)) * amp - 4;       // trailing leg folds
+    const leg = (t, side) => limb(hx, hy, thigh(t, side), knee(t) * Math.min(1, amp * 4), 5.2, 5.2);
+    const arm = (t) => limb(sx, sy, -40 * amp * t, 70 * amp + 10, 4, 3.6);
+    body.setAttribute("d",
+      `${leg(s, 1)} ${leg(-s, -1)} M${hx},${hy} L${sx.toFixed(2)},${sy.toFixed(2)} ${arm(-s)} ${arm(s)}`);
+    race.querySelector(".head").setAttribute("cx", (sx + Math.sin(lean * rad) * 3).toFixed(2));
+    race.querySelector(".head").setAttribute("cy", (sy - 4.2).toFixed(2));
+  };
 
-// course flags at 1K, 2K, 3K, 4K
-const flags = [1, 2, 3, 4].map((k) => {
-  const f = document.createElement("span");
-  f.className = "km";
-  f.style.left = k * 20 + "%";
-  f.style.top = terrain(k / 5) + "px";
-  race.appendChild(f);
-  return f;
-});
+  let lastY = scrollY, dir = 1, phase = 0, amp = 0, target = 0, idle, raf = 0, lastPct = -1;
+  const STRIDE = 70;                                   // px of scroll per stride
+  const frame = () => {
+    raf = 0;
+    amp += (target - amp) * 0.18;
+    if (Math.abs(target - amp) < 0.01) amp = target;
+    pose(phase, amp);
+    if (amp !== target) raf = requestAnimationFrame(frame);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
-let lastY = scrollY, idle, wasStart = true, goUntil = 0, goTimer;
-const updateRace = (moving) => {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const pct = max > 0 ? Math.min(1, scrollY / max) : 0;
-  const w = race.clientWidth;
-  const x = Math.min(w - 10, Math.max(10, pct * w));
-  runnerPos.style.transform = `translate(${x}px, ${terrain(x / w)}px)`;
-  coveredRect.setAttribute("width", (x / w) * 1000);
-  flags.forEach((f, i) => f.classList.toggle("passed", pct >= (i + 1) / 5));
-  const done = pct >= 0.995;
-  const atStart = pct <= 0.002;
-  if (wasStart && !atStart) {            // just left the start line: flash "Go!"
-    goUntil = performance.now() + 900;
-    clearTimeout(goTimer);
-    goTimer = setTimeout(() => updateRace(false), 950);
-  }
-  wasStart = atStart;
-  const going = !done && !atStart && performance.now() < goUntil;
-  pace.textContent = done ? "5K done 🎉" : atStart ? "On your marks" : going ? "Go!" : (pct * 5).toFixed(1) + " km";
-  race.classList.toggle("done", done);
-  race.classList.toggle("start", atStart);
-  race.classList.toggle("go", going);
-  race.classList.toggle("early", x < 140);
-  if (scrollY !== lastY) race.classList.toggle("back", scrollY < lastY);
-  lastY = scrollY;
-  if (moving) {
-    race.classList.add("moving");
-    clearTimeout(idle);
-    idle = setTimeout(() => race.classList.remove("moving"), 300);
-  }
-};
-addEventListener("scroll", () => updateRace(true), { passive: true });
-addEventListener("resize", () => updateRace(false));
-updateRace(false);
+  const update = (moving) => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const pct = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    const w = race.clientWidth;
+    const x = Math.min(w - 24, Math.max(8, pct * w));
+    pos.style.transform = `translateX(${x}px)`;
+    race.style.setProperty("--p", (x / w).toFixed(4));
+    if (pct !== lastPct) ticks.forEach((t, i) => t.classList.toggle("passed", pct >= (i + 1) / 5));
+    lastPct = pct;
+    const done = pct >= 0.995, atStart = pct <= 0.002;
+    pace.textContent = done ? "5K done" : atStart ? "On your marks" : (pct * 5).toFixed(1) + " km";
+    race.classList.toggle("done", done);
+    race.classList.toggle("start", atStart);
+    race.classList.toggle("late", x > w - 120);
+    const dy = scrollY - lastY;
+    if (dy) { dir = dy > 0 ? 1 : -1; race.classList.toggle("back", dir < 0); }
+    lastY = scrollY;
+    if (moving && !still.matches) {
+      phase += Math.abs(dy) / STRIDE * Math.PI;
+      target = 1;
+      race.classList.add("moving");
+      clearTimeout(idle);
+      idle = setTimeout(() => { target = 0; race.classList.remove("moving"); kick(); }, 220);
+      kick();
+      if (amp === target) pose(phase, amp);
+    }
+  };
+  addEventListener("scroll", () => update(true), { passive: true });
+  addEventListener("resize", () => update(false));
+  pose(0, 0);
+  update(false);
+})();
 
 // Tempo demo in the hero. Types one rule at a time into the little editor;
 // when a rule is finished the board lights every square that rule can reach,
