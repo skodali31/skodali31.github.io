@@ -565,3 +565,76 @@ sections.forEach((s) => s && spy.observe(s));
     io.observe(h);
   });
 })();
+
+// Project screenshots unveil top-down the first time they scroll into view,
+// while the image settles from a slight zoom. Runs as WAAPI with no lasting
+// fill, so once it ends the card is exactly as before (shadow and hover
+// effects untouched). Skipped with reduced motion.
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const shots = document.querySelectorAll(".work-media .shot");
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const shot = e.target, img = shot.querySelector("img");
+      shot.classList.remove("veiled");
+      const ease = "cubic-bezier(.23, 1, .32, 1)";
+      shot.animate({ clipPath: ["inset(0 0 100% 0 round 10px)", "inset(0 0 0 0 round 10px)"] },
+        { duration: 1000, easing: ease, fill: "backwards" });
+      img && img.animate({ transform: ["scale(1.12)", "scale(1)"] }, { duration: 1300, easing: ease });
+    });
+  }, { rootMargin: "0px 0px -15% 0px" });
+  shots.forEach((s) => { s.classList.add("veiled"); io.observe(s); });
+})();
+
+// Contact headline: once it has risen in, its letters lean a few pixels
+// toward the cursor, more the closer it is. Mouse only, not with reduced
+// motion; eases back to rest when the cursor leaves.
+(() => {
+  const h = document.getElementById("contact-title");
+  if (!h || !h.classList.contains("rise")) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const card = h.closest(".contact-card") || h.parentElement;
+  const chars = [];
+  h.querySelectorAll(".wi").forEach((wi) => {
+    const t = wi.textContent; wi.textContent = "";
+    for (const c of t) {
+      const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = c;
+      wi.append(sp); chars.push({ el: sp, x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0 });
+    }
+  });
+  const R = 280, MAX = 10;
+  let px = 0, py = 0, active = false, raf = 0;
+  const measure = () => chars.forEach((c) => {
+    const r = c.el.getBoundingClientRect();
+    c.cx = r.left + r.width / 2 - c.x; c.cy = r.top + r.height / 2 - c.y;   // rest centre
+  });
+  const tick = () => {
+    raf = 0;
+    let moving = false;
+    chars.forEach((c) => {
+      if (active) {
+        const dx = px - c.cx, dy = py - c.cy, d = Math.hypot(dx, dy);
+        const f = d < R ? (1 - d / R) ** 2 : 0;
+        c.tx = d ? (dx / d) * MAX * f : 0; c.ty = d ? (dy / d) * MAX * f : 0;
+      } else { c.tx = 0; c.ty = 0; }
+      c.x += (c.tx - c.x) * 0.16; c.y += (c.ty - c.y) * 0.16;
+      if (Math.abs(c.tx - c.x) > 0.05 || Math.abs(c.ty - c.y) > 0.05) moving = true;
+      c.el.style.transform = `translate(${c.x.toFixed(2)}px, ${c.y.toFixed(2)}px)`;
+    });
+    if (moving || active) raf = requestAnimationFrame(tick);
+  };
+  card.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse" || !h.classList.contains("in")) return;
+    h.classList.add("lean"); measure(); active = true;
+    if (!raf) raf = requestAnimationFrame(tick);
+  });
+  card.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    px = e.clientX; py = e.clientY;
+    if (!active && h.classList.contains("in")) { h.classList.add("lean"); measure(); active = true; if (!raf) raf = requestAnimationFrame(tick); }
+  });
+  card.addEventListener("pointerleave", () => { active = false; if (!raf) raf = requestAnimationFrame(tick); });
+  addEventListener("scroll", () => { if (active) measure(); }, { passive: true });
+})();
