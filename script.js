@@ -617,37 +617,51 @@ sections.forEach((s) => s && spy.observe(s));
   addEventListener("scroll", () => { if (active) measure(); }, { passive: true });
 })();
 
-// Nav links "type" themselves on hover: the letters scramble and resolve
-// left to right behind a caret, in about a third of a second. Mouse only,
-// desktop nav only, off with reduced motion. The link keeps its width and
-// its accessible name while it plays.
+// Project headline numbers roll into place like an odometer: every digit is
+// a reel of 0-9 twice over that spins down to its value, staggered left to
+// right, the first time the project scrolls into view.
 (() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const fine = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 721px)");
-  const GLYPHS = "abcdeghknopqrsuvxyz";
-  document.querySelectorAll(".nav-links a").forEach((a) => {
-    const text = a.textContent;
-    a.setAttribute("aria-label", text);
-    let raf = 0;
-    const stop = () => {
-      cancelAnimationFrame(raf); raf = 0;
-      a.textContent = text; a.classList.remove("typing"); a.style.width = "";
-    };
-    a.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse" || !fine.matches || raf) return;
-      a.style.width = a.offsetWidth + "px";
-      a.classList.add("typing");
-      const start = performance.now(), STEP = 45, n = text.length;
-      const frame = (now) => {
-        const done = Math.floor((now - start) / STEP);          // letters resolved
-        if (done >= n) return stop();
-        let out = text.slice(0, done);
-        for (let i = done; i < n; i++)
-          out += text[i] === " " ? " " : i - done < 3 ? GLYPHS[(Math.random() * GLYPHS.length) | 0] : "";
-        a.textContent = out;
-        raf = requestAnimationFrame(frame);
-      };
-      raf = requestAnimationFrame(frame);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const nums = document.querySelectorAll(".stat-num");
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      e.target.getBoundingClientRect();              // commit the start position
+      requestAnimationFrame(() => e.target.classList.add("rolled"));
     });
+  }, { rootMargin: "0px 0px -18% 0px" });
+  nums.forEach((n) => {
+    const text = n.textContent;
+    n.setAttribute("aria-label", text);
+    n.textContent = "";
+    let i = 0;
+    for (const c of text) {
+      if (/[0-9]/.test(c)) {
+        const dg = document.createElement("span"); dg.className = "dg"; dg.setAttribute("aria-hidden", "true");
+        const reel = document.createElement("span"); reel.className = "reel";
+        reel.style.setProperty("--i", i++); reel.style.setProperty("--t", 10 + +c);
+        for (let k = 0; k < 20; k++) { const d = document.createElement("span"); d.textContent = k % 10; reel.append(d); }
+        dg.append(reel); n.append(dg);
+        dg.dataset.digit = c;
+      } else {
+        const ch = document.createElement("span"); ch.className = "ch"; ch.setAttribute("aria-hidden", "true");
+        ch.textContent = c; n.append(ch);
+      }
+    }
+    // Size each slot to its final digit so the settled number keeps the
+    // font's own spacing (the digits in this face are not all one width).
+    const size = () => {
+      const probe = document.createElement("span"); probe.className = "ch"; n.append(probe);
+      const fs = parseFloat(getComputedStyle(n).fontSize);
+      n.querySelectorAll(".dg").forEach((dg) => {
+        probe.textContent = dg.dataset.digit;
+        dg.style.width = (probe.getBoundingClientRect().width / fs).toFixed(4) + "em";
+      });
+      probe.remove();
+    };
+    size();
+    if (document.fonts) document.fonts.ready.then(size);
+    io.observe(n);
   });
 })();
