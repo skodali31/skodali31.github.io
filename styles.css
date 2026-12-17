@@ -624,3 +624,10 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
    word masks are lifted so the letters are not clipped. */
 .rise .ch { display: inline-block; will-change: transform; }
 .rise.lean .w { overflow: visible; }
+
+/* Nav links type themselves on hover (script.js): a caret rides the end. */
+.nav-links a.typing { white-space: nowrap; overflow: hidden; text-align: left; }
+.nav-links a.typing::after {
+  content: ""; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px;
+  vertical-align: -.12em; background: currentColor;
+}

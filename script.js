@@ -616,3 +616,38 @@ sections.forEach((s) => s && spy.observe(s));
   card.addEventListener("pointerleave", () => { active = false; if (!raf) raf = requestAnimationFrame(tick); });
   addEventListener("scroll", () => { if (active) measure(); }, { passive: true });
 })();
+
+// Nav links "type" themselves on hover: the letters scramble and resolve
+// left to right behind a caret, in about a third of a second. Mouse only,
+// desktop nav only, off with reduced motion. The link keeps its width and
+// its accessible name while it plays.
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const fine = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 721px)");
+  const GLYPHS = "abcdeghknopqrsuvxyz";
+  document.querySelectorAll(".nav-links a").forEach((a) => {
+    const text = a.textContent;
+    a.setAttribute("aria-label", text);
+    let raf = 0;
+    const stop = () => {
+      cancelAnimationFrame(raf); raf = 0;
+      a.textContent = text; a.classList.remove("typing"); a.style.width = "";
+    };
+    a.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || !fine.matches || raf) return;
+      a.style.width = a.offsetWidth + "px";
+      a.classList.add("typing");
+      const start = performance.now(), STEP = 45, n = text.length;
+      const frame = (now) => {
+        const done = Math.floor((now - start) / STEP);          // letters resolved
+        if (done >= n) return stop();
+        let out = text.slice(0, done);
+        for (let i = done; i < n; i++)
+          out += text[i] === " " ? " " : i - done < 3 ? GLYPHS[(Math.random() * GLYPHS.length) | 0] : "";
+        a.textContent = out;
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    });
+  });
+})();
