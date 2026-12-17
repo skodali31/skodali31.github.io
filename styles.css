@@ -620,9 +620,6 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 }
 .rise.in .wi { transform: none; }
 
-/* Project screenshots: hidden until their unveil starts (script.js). */
-.shot.veiled { clip-path: inset(0 0 100% 0 round 10px); }
-
 /* Contact headline letters lean toward the cursor; once that starts the
    word masks are lifted so the letters are not clipped. */
 .rise .ch { display: inline-block; will-change: transform; }

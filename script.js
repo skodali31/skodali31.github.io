@@ -566,28 +566,6 @@ sections.forEach((s) => s && spy.observe(s));
   });
 })();
 
-// Project screenshots unveil top-down the first time they scroll into view,
-// while the image settles from a slight zoom. Runs as WAAPI with no lasting
-// fill, so once it ends the card is exactly as before (shadow and hover
-// effects untouched). Skipped with reduced motion.
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-  const shots = document.querySelectorAll(".work-media .shot");
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      io.unobserve(e.target);
-      const shot = e.target, img = shot.querySelector("img");
-      shot.classList.remove("veiled");
-      const ease = "cubic-bezier(.23, 1, .32, 1)";
-      shot.animate({ clipPath: ["inset(0 0 100% 0 round 10px)", "inset(0 0 0 0 round 10px)"] },
-        { duration: 1000, easing: ease, fill: "backwards" });
-      img && img.animate({ transform: ["scale(1.12)", "scale(1)"] }, { duration: 1300, easing: ease });
-    });
-  }, { rootMargin: "0px 0px -15% 0px" });
-  shots.forEach((s) => { s.classList.add("veiled"); io.observe(s); });
-})();
-
 // Contact headline: once it has risen in, its letters lean a few pixels
 // toward the cursor, more the closer it is. Mouse only, not with reduced
 // motion; eases back to rest when the cursor leaves.
