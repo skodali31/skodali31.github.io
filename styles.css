@@ -603,3 +603,19 @@ html.intro-done .hero h1 { animation: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { --glass-fill: 92%; }
 }
+
+/* Theme switch: the new theme spreads in a circle from the toggle (the
+   clip-path animation runs from script.js on ::view-transition-new). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+
+/* Section titles: each word rises out of its own mask on first view. */
+.rise .w {
+  display: inline-block; overflow: hidden; vertical-align: top;
+  padding: 0 .04em .14em; margin: 0 -.04em -.14em;
+}
+.rise .wi {
+  display: inline-block; transform: translateY(108%);
+  transition: transform .9s var(--ease-out); transition-delay: calc(var(--i) * 70ms);
+}
+.rise.in .wi { transform: none; }

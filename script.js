@@ -1,15 +1,33 @@
 // Footer year
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Theme toggle (remembers choice)
+// Theme toggle (remembers choice). Where View Transitions are supported,
+// the new theme spreads out in a circle from the button; otherwise, and
+// with reduced motion, it switches instantly.
 const root = document.documentElement;
-document.querySelector(".theme-toggle").addEventListener("click", () => {
+const themeToggle = document.querySelector(".theme-toggle");
+themeToggle.addEventListener("click", () => {
   const isDark =
     root.dataset.theme === "dark" ||
     (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
   const next = isDark ? "light" : "dark";
-  root.dataset.theme = next;
-  try { localStorage.setItem("theme", next); } catch (e) {}
+  const apply = () => {
+    root.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  };
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  const r = themeToggle.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add("theme-switching");               // freeze colour transitions in the snapshot
+  const t = document.startViewTransition(apply);
+  t.ready.then(() => {
+    root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 700, easing: "cubic-bezier(.77, 0, .175, 1)", pseudoElement: "::view-transition-new(root)" }
+    );
+  }).catch(() => {});
+  t.finished.finally(() => root.classList.remove("theme-switching"));
 });
 
 // Mobile menu
@@ -516,4 +534,34 @@ sections.forEach((s) => s && spy.observe(s));
   };
   const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(run);
+})();
+
+// Section titles rise in word by word, each word sliding up out of its own
+// mask, once the title scrolls into view. Echoes the intro's letter cascade.
+// Without JS or with reduced motion the titles are simply there.
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const titles = document.querySelectorAll(".section-title, #contact-title");
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    });
+  }, { rootMargin: "0px 0px -12% 0px" });
+  titles.forEach((h) => {
+    const words = h.textContent.trim().split(/\s+/);
+    h.setAttribute("aria-label", h.textContent.trim());
+    h.textContent = "";
+    words.forEach((w, i) => {
+      const outer = document.createElement("span");
+      outer.className = "w"; outer.setAttribute("aria-hidden", "true");
+      const inner = document.createElement("span");
+      inner.className = "wi"; inner.textContent = w; inner.style.setProperty("--i", i);
+      outer.append(inner);
+      h.append(outer, i < words.length - 1 ? " " : "");
+    });
+    h.classList.add("rise");
+    io.observe(h);
+  });
 })();
