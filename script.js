@@ -199,10 +199,8 @@ sections.forEach((s) => s && spy.observe(s));
   const POKES = ["i'm working here.", "do i look like a button?", "careful. shin splints.", "the projects are clickable too, you know."];
   const FAST = ["whoa. this is a 5K, not a sprint.", "coach said easy pace. this is not easy pace.", "CRAMP. CRAMP. SLOW DOWN!"];
   const WAITING = [
-    "no rush, but there's moss growing on my shoes.",
     "my legs are getting cold over here.",
     "take your time. i'll just be here, slowly becoming a statue.",
-    "a snail just passed me. he waved.",
     "psst. the finish line is asking about you.",
     "still reading? i can wait. i guess.",
     "scroll. please. i'm begging you.",
