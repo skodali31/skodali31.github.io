@@ -669,6 +669,7 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
   font-variant-numeric: lining-nums tabular-nums; display: inline-flex;
 }
 .stat-label { color: var(--muted); font-size: .95rem; font-weight: 500; }
+.stat-note { flex-basis: 100%; color: var(--muted); font: italic 500 1.05rem/1.4 var(--serif); }
 .stat-num .dg { display: inline-block; height: 1.1em; overflow: hidden; vertical-align: top; }
 .stat-num .reel {
   display: block; transform: translateY(0);

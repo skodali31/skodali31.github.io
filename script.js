@@ -168,7 +168,6 @@ sections.forEach((s) => s && spy.observe(s));
   const text = bubble.querySelector(".says-text");
   const LINES = {
     top: "oh, we're running? ok.",
-    tether: "$1.61 saved per task. that's 0.557 McChickens.",   // $2.71 - $1.10, at about $2.89 each
     tempo: "62 million positions a second. i can barely do one 5K.",
     experience: "this is the part recruiters slow down for.",
     about: "catching my breath. read slowly.",
