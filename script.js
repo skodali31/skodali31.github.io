@@ -246,7 +246,7 @@ sections.forEach((s) => s && spy.observe(s));
   const HOLD = 1500;
   let showing = false, nagging = false, holdUntil = 0, hide, settle;
   const say = (line, hold = 0) => {
-    if (quiet) return;
+    if (quiet || root.classList.contains("quiet")) return;   // he isn't back yet
     text.textContent = line;
     fit();
     place();
@@ -344,7 +344,7 @@ sections.forEach((s) => s && spy.observe(s));
   const pokeBtn = race.querySelector(".poke");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const sync = () => {
-    root.classList.toggle("quiet", quiet);
+    root.classList.toggle("jailed", quiet);
     btn.setAttribute("aria-pressed", quiet);
     btn.dataset.tip = quiet ? "unmute runner" : "mute runner";
     pokeBtn.setAttribute("aria-label", quiet ? "Poke the snail" : "Poke the runner");
@@ -483,7 +483,7 @@ sections.forEach((s) => s && spy.observe(s));
     kick(gone, gone + run * .84, (t) => race.pose(t / 52, 1));
     then = setTimeout(() => { acts.forEach((a) => a.cancel()); hello(); }, gone + run + 60);
   };
-  let near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
+  let curtain, near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
   const plead = (line) => {
     if (quiet || root.classList.contains("intro")) return;
     warnedAt = performance.now();
@@ -516,9 +516,17 @@ sections.forEach((s) => s && spy.observe(s));
     quiet = !quiet;
     sync();
     try { quiet ? localStorage.setItem("quiet", "1") : localStorage.removeItem("quiet"); } catch (e) {}
-    if (quiet && !still.matches) btn.animate(          // the door hits the frame
-      { translate: ["0 0", "2.5px 0", "-1px 0", "0 0"] }, { duration: 260, delay: 240, easing: "ease-out" });
-    swap();
+    if (quiet && !still.matches) btn.animate(          // the door hits the floor
+      { translate: ["0 0", "0 2.5px", "0 -1px", "0 0"] }, { duration: 260, delay: 280, easing: "ease-out" });
+    // One show at a time: the door finishes, then the hook comes for whoever is up.
+    clearTimeout(curtain);
+    const beat = still.matches ? 0 : quiet ? 1050 : 800;
+    holdUntil = performance.now() + beat + 2000;
+    curtain = setTimeout(() => {
+      if (root.classList.contains("quiet") === quiet) return;      // clicked back before it began
+      root.classList.toggle("quiet", quiet);
+      swap();
+    }, beat);
     if (quiet) { clearTimeout(bored); clearTimeout(settle); return; }
     warnedAt = performance.now();
     wait(PATIENCE);
@@ -526,7 +534,7 @@ sections.forEach((s) => s && spy.observe(s));
 
   let poke = 0;
   pokeBtn.addEventListener("click", () => {
-    if (quiet) {                                      // the snail just tucks into his shell
+    if (root.classList.contains("quiet")) {           // the snail just tucks into his shell
       if (!still.matches) race.querySelector(".slug").animate(
         { transform: ["scale(1)", "scale(.35, .6)", "scale(.35, .6)", "scale(1)"], offset: [0, .2, .7, 1] }, { duration: 1100, easing: "ease-out" });
       return;
