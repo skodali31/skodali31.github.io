@@ -551,26 +551,37 @@ sections.forEach((s) => s && spy.observe(s));
   });
 })();
 
-// Tempo demo in the hero. Types one rule at a time into the little editor;
-// when a rule is finished the board lights every square that rule can reach,
-// staggered outward, and the status line counts them. Then the rule is
-// rewritten and the board answers again. Pauses off screen, on a hidden tab,
-// or with the button. Reduced motion shows the knight's finished state.
+// Tempo demo in the hero. On its own it types one rule at a time and the board
+// lights every square that rule can reach. Pick a square and the board is yours:
+// each pick adds (or removes) a leap, the code rewrites itself, and the link
+// below opens chess with your piece in the real Tempo playground. The play
+// button hands the board back. Reduced motion skips the typing, not the board.
 (() => {
   const demo = document.querySelector(".demo");
   if (!demo) return;
   const board = demo.querySelector(".demo-board");
   const nameEl = demo.querySelector(".nm"), letterEl = demo.querySelector(".lt"), l2 = demo.querySelector(".l2");
   const count = demo.querySelector(".demo-count"), sub = demo.querySelector(".demo-sub");
+  const hint = demo.querySelector(".demo-hint"), play = demo.querySelector(".demo-play");
   const btn = demo.querySelector(".demo-toggle");
-  const N = 7, MID = 3;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N = 7, MID = 3, HOME = play.href;
 
+  // A leap is the same in all eight directions, so a square stands for its whole family.
+  const keyOf = (c, r) => [Math.abs(c - MID), Math.abs(r - MID)].sort().join(", ");
   const cells = [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const d = document.createElement("span");
+    const mid = r === MID && c === MID;
+    const d = document.createElement(mid ? "span" : "button");
     d.className = "c" + ((r + c) % 2 ? " dk" : "");
+    if (!mid) {
+      d.type = "button"; d.tabIndex = -1; d.dataset.leap = keyOf(c, r);
+      d.setAttribute("aria-label", `Leap ${d.dataset.leap.replace(", ", " by ")}`);
+      d.setAttribute("aria-pressed", "false");
+    }
     board.appendChild(d); cells.push(d);
   }
+  const squares = cells.filter((el) => el.dataset.leap);
   const piece = document.createElement("span");
   piece.className = "pc"; cells[MID * N + MID].appendChild(piece);
 
@@ -585,30 +596,142 @@ sections.forEach((s) => s && spy.observe(s));
     { name: "queen", letter: "Q", rule: ["slide", " all"], moves: slide(ALL) },
   ];
 
-  const setRule = (kw, rest) => { l2.innerHTML = "  " + (kw ? `<span class="kw">${kw}</span>` : "") + rest; };
-  const show = (s, stagger) => {
-    const sq = s.moves.map(([dc, dr]) => [MID + dc, MID + dr]).filter(([c, r]) => ok(c, r));
-    sq.forEach(([c, r], i) => {
-      const el = cells[r * N + c];
-      el.style.setProperty("--d", stagger ? Math.round(Math.hypot(c - MID, r - MID) * 70 + i * 12) + "ms" : "0ms");
-      el.classList.add("on");
+  const line = (kw, rest) => "  " + (kw ? `<span class="kw">${kw}</span>` : "") + rest;
+  const setRule = (kw, rest) => { l2.innerHTML = line(kw, rest); };
+  const light = (hit, stagger) => {
+    let n = 0;
+    squares.forEach((el) => {
+      const i = cells.indexOf(el), c = i % N, r = (i - c) / N, on = hit(c, r, el);
+      el.style.setProperty("--d", on && stagger ? Math.round(Math.hypot(c - MID, r - MID) * 70 + n * 12) + "ms" : "0ms");
+      el.classList.toggle("on", on);
+      el.setAttribute("aria-pressed", on);
+      n += on;
     });
-    count.textContent = sq.length + " legal moves";
+    count.textContent = n + " legal moves";
+  };
+  const show = (s, stagger) => {
+    light((c, r) => s.moves.some(([dc, dr]) => dc === c - MID && dr === r - MID), stagger);
     sub.textContent = "from one line of Tempo";
   };
-  const clear = () => cells.forEach((el) => { el.style.setProperty("--d", "0ms"); el.classList.remove("on"); });
+  const clear = () => squares.forEach((el) => { el.style.setProperty("--d", "0ms"); el.classList.remove("on"); });
 
-  const first = scenes[0];
-  piece.textContent = first.letter;
-  show(first, false);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  piece.textContent = scenes[0].letter;
+  show(scenes[0], false);
 
-  // A sleep that only counts time while the demo is allowed to run
-  let userPaused = false, onScreen = true;
+  // ---- The visitor's piece ----
+  const MAX = 3;                                        // lines of rule that fit the card
+  const KNOWN = {                                       // chess-variant players named these long ago
+    "0, 1": "wazir", "1, 1": "ferz", "0, 2": "dabbaba", "2, 2": "alfil", "1, 2": "knight", 
+    "1, 3": "camel", "2, 3": "zebra", "3, 3": "tripper", "0, 1|1, 1": "mann", "1, 2|1, 3": "gnu", "0, 1|1, 1|1, 2": "centaur",
+  };
+  const MADE_UP = ["wombat", "yak", "jester", "gremlin", "ogre", "hippo", "moose", "llama", "vulture", "stoat", "unicorn",
+    "emu", "toad", "duck", "fox", "auk", "imp", "meerkat"];
+  let mine = null;                                      // the leaps picked so far, oldest first
+
+  const christen = () => {
+    const key = [...mine].sort().join("|");
+    const name = KNOWN[key] || MADE_UP[[...key].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7) % MADE_UP.length];
+    return { name, letter: name === "knight" ? "N" : name[0].toUpperCase() };
+  };
+
+  // Standard chess with the knights swapped for the new piece, packed the way
+  // the playground's own Share button does it: deflated, then URL-safe base64.
+  const game = ({ name, letter }) => `# Chess with the ${name} in place of the knight. Invented on skodali31.github.io
+game "${name[0].toUpperCase() + name.slice(1)} Chess"
+board 8 by 8
+
+piece ${name} ${letter} {
+${mine.map((m) => `  leap (${m})`).join("\n")}
+}
+
+piece pawn P {
+  step forward quiet
+  step forward 2 quiet from rank 2
+  step forward-diagonal capture
+  promote on rank 8 to queen rook bishop ${name}
+}
+piece bishop B { slide diagonal }
+piece rook   R { slide orthogonal }
+piece queen  Q { slide all }
+piece king   K { step all royal }
+
+setup "${"rnbqkbnr".replace(/n/g, letter.toLowerCase())}/pppppppp/8/8/8/8/PPPPPPPP/${"RNBQKBNR".replace(/N/g, letter)}"
+
+castle kingside  king e1 g1 rook h1 f1
+castle queenside king e1 c1 rook a1 d1
+rule en-passant
+
+win by checkmate
+draw by stalemate
+draw by repetition
+draw by fifty-moves
+`;
+  let pack = 0;
+  const link = async (who) => {
+    const turn = ++pack;
+    play.href = HOME;
+    if (!window.CompressionStream) return;
+    const packed = new Response(new Blob([game(who)]).stream().pipeThrough(new CompressionStream("deflate-raw")));
+    const bytes = new Uint8Array(await packed.arrayBuffer());
+    if (turn !== pack) return;
+    play.href = HOME + "#rules=" + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+
+  const draw = () => {
+    const who = mine.length ? christen() : { name: "nobody", letter: "?" };
+    demo.classList.remove("typing", "swap");
+    nameEl.textContent = who.name;
+    letterEl.textContent = piece.textContent = who.letter;
+    l2.innerHTML = mine.length ? mine.map((m) => line("leap", ` (${m})`)).join("\n") : line("", "");
+    light((c, r, el) => mine.includes(el.dataset.leap), true);
+    sub.textContent = mine.length ? `from ${["one line", "2 lines", "3 lines"][mine.length - 1]} of Tempo` : "for now";
+    hint.hidden = mine.length > 0;
+    play.hidden = !mine.length;
+    play.firstElementChild.textContent = `Play chess with your ${who.name}`;
+    if (!mine.length) return;
+    link(who);
+    if (!still) piece.animate({ transform: ["scale(.82)", "scale(1.12)", "scale(1)"] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
+  };
+
+  board.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-leap]");
+    if (!el) return;
+    if (!mine) { mine = []; stop(); }                   // take over from the demo
+    const m = el.dataset.leap;
+    mine = mine.includes(m) ? mine.filter((k) => k !== m) : [...mine, m].slice(-MAX);
+    focusOn(el, false);
+    ghost(null);
+    draw();
+  });
+  // Hovering shows where that leap would land before you commit to it.
+  const ghost = (m) => squares.forEach((el) => el.classList.toggle("may", el.dataset.leap === m));
+  board.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") ghost(e.target.closest("[data-leap]")?.dataset.leap); });
+  board.addEventListener("pointerleave", () => ghost(null));
+  // One tab stop for the whole board; arrow keys walk it.
+  const focusOn = (el, move = true) => { squares.forEach((s) => (s.tabIndex = s === el ? 0 : -1)); if (move) el.focus(); };
+  focusOn(cells[MID * N - 2 * N + MID + 1], false);
+  board.addEventListener("keydown", (e) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = cells.indexOf(document.activeElement);
+    let c = i % N, r = (i - c) / N;
+    do { c += step[0]; r += step[1]; } while (c === MID && r === MID);
+    if (ok(c, r)) focusOn(cells[r * N + c]);
+  });
+
+  // ---- The demo that runs by itself ----
+  // A sleep that only counts time while the demo is allowed to run. When the
+  // visitor takes over, the run it belongs to is retired and never wakes.
+  let run = 0, userPaused = false, onScreen = true;
   const running = () => !userPaused && onScreen && !document.hidden;
-  const sleep = (ms) => new Promise((done) => {
+  const sleep = (ms, id = run) => new Promise((done) => {
     let left = ms, last = performance.now();
-    const tick = (now) => { if (running()) left -= now - last; last = now; left <= 0 ? done() : requestAnimationFrame(tick); };
+    const tick = (now) => {
+      if (id !== run) return;
+      if (running()) left -= now - last;
+      last = now; left <= 0 ? done() : requestAnimationFrame(tick);
+    };
     requestAnimationFrame(tick);
   });
   const type = async (setter, text, speed) => { for (let i = 1; i <= text.length; i++) { setter(text.slice(0, i)); await sleep(speed); } };
@@ -641,13 +764,26 @@ sections.forEach((s) => s && spy.observe(s));
     }
   };
 
-  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(demo);
+  const label = (paused) => {
+    userPaused = paused;
+    btn.setAttribute("aria-pressed", paused);
+    btn.setAttribute("aria-label", (paused ? "Play" : "Pause") + " the Tempo demo");
+  };
+  const stop = () => { run++; label(true); demo.classList.add("mine"); };
   btn.addEventListener("click", () => {
-    userPaused = !userPaused;
-    btn.setAttribute("aria-pressed", userPaused);
-    btn.setAttribute("aria-label", (userPaused ? "Play" : "Pause") + " the Tempo demo");
-    demo.classList.toggle("paused", userPaused);
+    label(!userPaused);
+    if (!mine) return;
+    mine = null; pack++;                                // hand the board back to the demo
+    demo.classList.remove("mine");
+    hint.hidden = false; play.hidden = true;
+    nameEl.textContent = scenes[0].name;
+    letterEl.textContent = piece.textContent = scenes[0].letter;
+    setRule(...scenes[0].rule);
+    show(scenes[0], true);
+    if (!still) loop();
   });
+  if (still) return;
+  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(demo);
   loop();
 })();
 

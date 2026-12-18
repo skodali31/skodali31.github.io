@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -121,13 +121,14 @@
             <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
           </button>
         </div>
-        <div class="demo-body" aria-hidden="true">
-          <pre class="demo-code"><code><span class="l1"><span class="kw">piece</span> <b class="nm">knight</b> <span class="lt">N</span> {</span>
+        <div class="demo-body">
+          <pre class="demo-code" aria-hidden="true"><code><span class="l1"><span class="kw">piece</span> <b class="nm">knight</b> <span class="lt">N</span> {</span>
 <span class="l2">  <span class="kw">leap</span> (1, 2)</span><span class="caret"></span>
 <span class="l3">}</span></code></pre>
-          <div class="demo-board"></div>
+          <div class="demo-board" role="group" aria-label="Invent a chess piece: choose the squares it can jump to"></div>
         </div>
         <figcaption class="demo-status" id="demo-cap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="demo-count">8 legal moves</span> <span class="demo-sub">from one line of Tempo</span></figcaption>
+        <p class="demo-next"><span class="demo-hint">Pick any square to invent your own piece</span><a class="demo-play" href="https://skodali31.github.io/tempo/" hidden><span>Play chess with it</span> <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a></p>
       </figure>
       </div>
     </section>
@@ -266,6 +267,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=42"></script>
+  <script src="script.js?v=43"></script>
 </body>
 </html>

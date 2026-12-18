@@ -565,7 +565,10 @@ html.quiet .race.late .pace { right: 20px; }
   display: grid; grid-template-columns: repeat(7, var(--cell)); grid-auto-rows: var(--cell);
   border-radius: 8px; overflow: hidden; outline: 1px solid var(--border);
 }
-.demo-board .c { position: relative; display: grid; place-items: center; background: var(--bg); }
+.demo-board .c { position: relative; display: grid; place-items: center; background: var(--bg); padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; }
+.demo-board span.c::after { display: none; }   /* the piece stands here */
+.demo-board button.c { cursor: pointer; touch-action: manipulation; }
+.demo-board button.c:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 2; }
 .demo-board .c.dk { background: var(--accent-soft); }
 .demo-board .c::after {                  /* a legal move */
   content: ""; width: 36%; height: 36%; border-radius: 50%; background: var(--accent);
@@ -574,6 +577,8 @@ html.quiet .race.late .pace { right: 20px; }
   transition-delay: var(--d, 0ms);
 }
 .demo-board .c.on::after { opacity: .85; transform: none; }
+.demo-board .c.may:not(.on)::after { opacity: .38; transform: none; transition-delay: 0ms; }   /* what a pick would add */
+.demo-board .c.may.on::after { transform: scale(1.25); transition-delay: 0ms; }
 .demo-board .pc {
   width: 76%; height: 76%; border-radius: 50%; display: grid; place-items: center; z-index: 1;
   background: var(--text); color: var(--bg); font: 600 .95rem/1 var(--serif);
@@ -588,20 +593,25 @@ html.quiet .race.late .pace { right: 20px; }
 .demo-status .i { width: 16px; height: 16px; color: var(--accent); }
 .demo-status .i { transition: opacity .2s; }
 .demo.typing .demo-status .i { opacity: 0; }
-.demo-count { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.demo-next { margin: 0; padding: 0 18px; min-height: 46px; display: flex; align-items: center; background: var(--accent-soft); font-size: .9rem; font-weight: 600; }
+.demo-next [hidden] { display: none; }
+.demo-hint { color: var(--accent); }
+.demo-play { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.demo-play .i { width: 15px; height: 15px; transition: transform .2s var(--ease-out); }
+@media (hover: hover) { .demo-play:hover .i { transform: translate(2px, -2px); } }
+.demo.mine .caret { display: none; }
+.demo-count { white-space: nowrap; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .caret { animation: none; }
   .demo-board .c::after, .demo-board .pc { transition: none; }
-  .demo-toggle { display: none; }
+  .demo:not(.mine) .demo-toggle { display: none; }
 }
-@media (max-width: 480px) {
-  .demo-body { gap: 14px; padding-inline: 16px; }
-  .demo-board { --cell: 20px; }
-  .demo-code { font-size: .8rem; }
-}
-@media (max-width: 359px) {
-  .demo-body { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .demo-board { --cell: 24px; }
+@media (max-width: 480px), (min-width: 900px) and (max-width: 1080px) {   /* board on top, squares big enough for a thumb */
+  .demo-body { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 16px 16px; }
+  .demo-code { line-height: 1.65; }
+  .demo-board { order: -1; grid-template-columns: repeat(7, 1fr); grid-auto-rows: auto; }
+  .demo-board .c { aspect-ratio: 1; }
+  .demo-board .pc { font-size: 1.15rem; }
 }
 
 /* Entry animation: "the full stop opens the page". The name cascades in,
