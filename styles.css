@@ -124,15 +124,14 @@ p { margin: 0; text-wrap: pretty; }
   :root:not([data-theme="light"]) .theme-toggle .sun { display: none; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: block; }
 }
-/* Speaker with sound waves; muted, the waves fold in and a cross takes over. */
-.quiet-toggle svg { width: 20px; height: 20px; }
-.quiet-toggle .hush, .quiet-toggle .talk {
-  transform-box: fill-box; transform-origin: 50% 50%;
-  transition: opacity .2s var(--ease-out), transform .35s var(--ease-out);
-}
-.quiet-toggle .talk { transform-origin: 0 50%; }
-html:not(.quiet) .quiet-toggle .hush { opacity: 0; transform: scale(.4) rotate(-45deg); }
-html.quiet .quiet-toggle .talk { opacity: 0; transform: scale(.4); }
+/* The runner mid-sentence; muted, his bubble empties and gets struck out. */
+.quiet-toggle svg { width: 28px; height: 28px; }
+.quiet-toggle .bub { fill: var(--accent); stroke: var(--accent); transition: fill .25s var(--ease-out), fill-opacity .25s var(--ease-out); }
+.quiet-toggle .talk { stroke: var(--on-accent); transition: opacity .2s var(--ease-out); }
+.quiet-toggle .hush { stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .35s var(--ease-out); }
+html.quiet .quiet-toggle .bub { fill-opacity: 0; }
+html.quiet .quiet-toggle .talk { opacity: 0; }
+html.quiet .quiet-toggle .hush { stroke-dashoffset: 0; }
 html.quiet .quiet-toggle { color: var(--accent); --glass-tint: var(--accent-soft); --glass-fill: 90%; }
 html:not(.js) .quiet-toggle { display: none; }
 .menu-toggle { display: none; padding: 0 18px; font-weight: 500; }
@@ -383,7 +382,7 @@ html:not(.js) .quiet-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle, .quiet-toggle, .quiet-toggle .hush, .quiet-toggle .talk { transition: none; }
+  .nav-links, .btn, .theme-toggle, .quiet-toggle, .quiet-toggle :is(.bub, .talk, .hush) { transition: none; }
 }
 
 /* Running: the page is a 5K. The header's bottom edge is the course, a
@@ -424,10 +423,11 @@ html:not(.js) .quiet-toggle { display: none; }
 .runner, .snail { transition: transform .25s var(--ease-out), scale .45s cubic-bezier(.34, 1.5, .5, 1), opacity .2s var(--ease-out); transform-origin: 50% 100%; }
 html:not(.quiet) .snail, html.quiet .runner { scale: .3; opacity: 0; }
 .snail .house { transform-box: fill-box; transform-origin: 50% 50%; }
-.puff {                                  /* dust kicked up by the swap */
-  position: absolute; left: -2.5px; bottom: 9px; width: 5px; height: 5px; border-radius: 50%;
-  background: var(--accent); pointer-events: none;
+.cane {                                  /* the hook that takes the act off stage */
+  position: absolute; left: 0; bottom: -2px; width: 1px; height: 1px; overflow: visible; pointer-events: none;
+  fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; transform-origin: 0 100%;
 }
+.race.swapping .pace { opacity: 0; }
 html.quiet .pace { left: 20px; }
 html.quiet .race.late .pace { right: 20px; }
 @media (prefers-reduced-motion: reduce) { .runner, .snail { transition: opacity .2s; } }

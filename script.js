@@ -115,6 +115,7 @@ sections.forEach((s) => s && spy.observe(s));
     race.querySelector(".head").setAttribute("cy", (sy - 4.2).toFixed(2));
   };
 
+  race.pose = pose;                                    // the quiet-mode swap borrows his legs
   let lastY = scrollY, dir = 1, phase = 0, amp = 0, target = 0, idle, raf = 0, lastPct = -1;
   const STRIDE = 70;                                   // px of scroll per stride
   const frame = () => {
@@ -226,8 +227,8 @@ sections.forEach((s) => s && spy.observe(s));
   // hold on for a moment, or the next section would cut them off mid-sprint.
   const HOLD = 1500;
   let showing = false, nagging = false, holdUntil = 0, hide, settle;
-  const say = (line, hold = 0, force = false) => {
-    if (quiet && !force) return;
+  const say = (line, hold = 0) => {
+    if (quiet) return;
     text.textContent = line;
     fit();
     place();
@@ -332,70 +333,103 @@ sections.forEach((s) => s && spy.observe(s));
   };
   sync();
 
-  // The swap. Muting: he jumps, curls up and vanishes in a puff; a shell drops
-  // in rolling, the snail slides out of it and shushes the page. Unmuting runs
-  // it the other way. Pressing again mid-swap starts the new one cleanly.
+  // The swap, vaudeville style. Muting: a cane slides in from the nearer edge
+  // of the screen, hooks the runner and yanks him off, legs going; then a shell
+  // rolls in and the snail comes out of it, saying nothing. Unmuting: the cane
+  // takes the snail and the runner jogs back on from the same side. Pressing
+  // again mid-swap starts the new one cleanly.
   const runner = race.querySelector(".runner"), snail = race.querySelector(".snail");
   const house = race.querySelector(".house"), slug = race.querySelector(".slug");
-  const OUT = "cubic-bezier(.23, 1, .32, 1)";
-  let acts = [], then;
+  const pos = race.querySelector(".runner-pos");
+  const OUT = "cubic-bezier(.23, 1, .32, 1)", PULL = "cubic-bezier(.55, 0, .85, .35)";
+  let acts = [], then, legs = 0, cane;
   const act = (el, frames, opts) => { const a = el.animate(frames, { fill: "backwards", ...opts }); acts.push(a); return a; };
-  const puff = (delay) => {
-    for (let i = 0; i < 8; i++) {
-      const d = document.createElement("span"), a = Math.PI * (i / 7), r = 15 + (i % 3) * 5;
-      d.className = "puff";
-      race.querySelector(".runner-pos").append(d);
-      const gone = () => d.remove();
-      act(d, [
-        { transform: "scale(0)", opacity: 0 },
-        { transform: "scale(1.1)", opacity: .9, offset: .15 },
-        { transform: `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(-Math.sin(a) * r * .8).toFixed(1)}px) scale(.2)`, opacity: 0 },
-      ], { duration: 560, delay, easing: OUT, fill: "both" }).finished.then(gone, gone);
-    }
+  // Run his legs from t0 to t1 (ms from now), then stand him still.
+  const kick = (t0, t1, rate) => {
+    const begin = performance.now();
+    const step = (now) => {
+      const t = now - begin;
+      if (t > t1) { race.pose(0, 0); return; }
+      if (t > t0) race.pose((t - t0) / rate, 1);
+      legs = requestAnimationFrame(step);
+    };
+    legs = requestAnimationFrame(step);
+  };
+  // A cane lying on its side: long shaft off screen, crook around the avatar.
+  // Slides in by `catchAt`, then leaves from `pullAt` together with its catch.
+  const hook = (side, far, catchAt, pullAt, gone) => {
+    cane = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    cane.setAttribute("class", "cane");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", `M${Math.ceil(far + 60)}-17.5H1.5a6.5 6.5 0 0 0 0 13h3.5`);
+    cane.append(p);
+    pos.append(cane);
+    const at = (x) => `scaleX(${side}) translateX(${x}px)`;
+    const mine = cane;
+    act(cane, [
+      { transform: at(far), easing: OUT },
+      { transform: at(-5), offset: catchAt / gone },
+      { transform: at(-5), offset: (pullAt - 90) / gone, easing: "ease-out" },
+      { transform: at(2), offset: pullAt / gone, easing: PULL },
+      { transform: at(far) },
+    ], { duration: gone, fill: "both" }).finished.then(() => mine.remove(), () => mine.remove());
   };
   const swap = () => {
     clearTimeout(then);
+    cancelAnimationFrame(legs);
+    race.pose(0, 0);
     acts.forEach((a) => a.cancel());
     acts = [];
-    const mid = { transformOrigin: "50% 50%" };
+    race.classList.remove("swapping");
+    const hello = () => { race.classList.remove("swapping"); say("miss me? the snail was getting cocky.", HOLD); };
+    if (still.matches) return quiet ? undefined : hello();
+    race.classList.add("swapping");
+    const x = pos.getBoundingClientRect().left, side = x > innerWidth / 2 ? 1 : -1;
+    const far = (side > 0 ? innerWidth - x : x) + 30;  // just past the edge
+    const face = race.classList.contains("back") ? -1 : 1;
     if (quiet) {
-      if (still.matches) return say("shhh.", 0, true);
+      const gone = 1350, pull = 800, o = (ms) => ms / gone;
+      hook(side, far, 480, pull, gone);
+      const lean = (deg) => `${deg * side}deg`;
       act(runner, [
-        { ...mid, opacity: 1, translate: "0 0", scale: "1 1", rotate: "0deg" },
-        { ...mid, opacity: 1, translate: "0 3px", scale: "1.15 .8", rotate: "0deg", offset: .18 },
-        { ...mid, opacity: 1, translate: "0 -9px", scale: ".9 1.05", rotate: "40deg", offset: .5 },
-        { ...mid, opacity: 1, translate: "0 -5px", scale: ".3 .3", rotate: "400deg", offset: .95 },
-        { ...mid, opacity: 0, translate: "0 -5px", scale: ".2 .2", rotate: "420deg" },
-      ], { duration: 620, easing: "linear" });
-      puff(540);
-      act(snail, [{ opacity: 0, scale: 1 }, { opacity: 1, scale: 1, offset: .02 }, { opacity: 1, scale: 1 }], { duration: 900, delay: 580 });
+        { opacity: 1, scale: 1, translate: "0 0", rotate: "0deg" },
+        { opacity: 1, scale: 1, translate: "0 0", rotate: "0deg", offset: o(430), easing: OUT },
+        { opacity: 1, scale: 1, translate: "0 -4px", rotate: "0deg", offset: o(530), easing: "ease-in" },   // oh no
+        { opacity: 1, scale: 1, translate: "0 0", rotate: "0deg", offset: o(630) },
+        { opacity: 1, scale: 1, translate: "0 0", rotate: "0deg", offset: o(pull - 60), easing: "ease-out" },
+        { opacity: 1, scale: 1, translate: `${2 * side}px -1px`, rotate: lean(24), offset: o(pull), easing: PULL },
+        { opacity: 1, scale: 1, translate: `${far * side}px -2px`, rotate: lean(38) },
+      ], { duration: gone });
+      kick(pull - 60, gone, 38);
+      act(snail, [{ opacity: 0, scale: 1 }, { opacity: 1, scale: 1, offset: .02 }, { opacity: 1, scale: 1 }], { duration: 900, delay: gone + 50 });
       act(house, [
-        { transform: "translate(-4px, -9px) rotate(-420deg) scale(.4)", easing: "ease-in" },
+        { transform: "translate(-4px, -14px) rotate(-420deg) scale(.4)", easing: "ease-in" },
         { transform: "translate(-2px, 1.5px) rotate(-150deg) scale(1)", offset: .4, easing: "ease-out" },
         { transform: "translate(0, -4px) rotate(-60deg) scale(1)", offset: .65, easing: "ease-in" },
         { transform: "none" },
-      ], { duration: 620, delay: 580 });
+      ], { duration: 620, delay: gone + 50 });
       act(slug, [{ transform: "scale(0, .6)" }, { transform: "scale(1.16, .95)", offset: .6 }, { transform: "scale(1)" }],
-        { duration: 480, delay: 1150, easing: OUT });
-      then = setTimeout(() => say("shhh.", 0, true), 1500);
+        { duration: 480, delay: gone + 620, easing: OUT });
+      then = setTimeout(() => race.classList.remove("swapping"), gone + 900);
       return;
     }
-    const hello = () => say("miss me? the snail was getting cocky.", HOLD);
-    if (still.matches) return hello();
-    holdUntil = performance.now() + 1200;               // nobody talks mid-flip
-    act(slug, [{ transform: "scale(1)" }, { transform: "scale(0, .6)" }], { duration: 220, easing: "ease-in", fill: "both" });
-    act(house, [{ transform: "none", offset: 0 }, { transform: "none", offset: .4 }, { transform: "translate(2px, -8px) rotate(260deg) scale(.3)" }],
-      { duration: 480, easing: "ease-in", fill: "both" });
-    act(snail, [{ opacity: 1, scale: 1 }, { opacity: 1, scale: 1, offset: .95 }, { opacity: 0, scale: 1 }], { duration: 480 });
-    puff(400);
+    holdUntil = performance.now() + 2100;              // nobody talks during the swap
+    const gone = 950, pull = 520;
+    hook(side, far, 360, pull, gone);
+    act(slug, [{ transform: "scale(1)" }, { transform: "scale(0, .6)" }], { duration: 160, delay: 300, easing: "ease-in", fill: "both" });
+    act(snail, [
+      { opacity: 1, scale: 1, translate: "0 0" },
+      { opacity: 1, scale: 1, translate: "0 0", offset: pull / gone, easing: PULL },
+      { opacity: 1, scale: 1, translate: `${far * side}px 0` },
+    ], { duration: gone });
+    const run = 800;
     act(runner, [
-      { ...mid, opacity: 0, translate: "0 -5px", scale: ".2 .2", rotate: "-300deg" },
-      { ...mid, opacity: 1, translate: "0 -10px", scale: "1 1", rotate: "0deg", offset: .5 },
-      { ...mid, opacity: 1, translate: "0 3px", scale: "1.15 .8", rotate: "0deg", offset: .75 },
-      { ...mid, opacity: 1, translate: "0 0", scale: "1 1", rotate: "0deg" },
-    ], { duration: 560, delay: 450, easing: "ease-out" })
-      .finished.then(() => acts.forEach((a) => a.cancel()), () => {});
-    then = setTimeout(hello, 900);
+      { opacity: 1, scale: 1, translate: `${far * side}px 0`, transform: `scaleX(${-side})`, easing: "cubic-bezier(.3, .4, .5, 1)" },
+      { opacity: 1, scale: 1, translate: "0 0", transform: `scaleX(${-side})`, offset: .86, easing: "ease-in-out" },
+      { opacity: 1, scale: 1, translate: "0 0", transform: `scaleX(${face})` },
+    ], { duration: run, delay: gone });
+    kick(gone, gone + run * .84, 52);
+    then = setTimeout(() => { acts.forEach((a) => a.cancel()); hello(); }, gone + run + 60);
   };
   let near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
   const plead = (line) => {
