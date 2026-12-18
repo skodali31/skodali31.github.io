@@ -428,6 +428,8 @@ html:not(.quiet) .snail, html.quiet .runner { scale: .3; opacity: 0; }
   fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; transform-origin: 0 100%;
 }
 .race.swapping .pace { opacity: 0; }
+.streak { position: absolute; left: 0; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.dust { position: absolute; left: -3px; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); pointer-events: none; }
 html.quiet .pace { left: 20px; }
 html.quiet .race.late .pace { right: 20px; }
 @media (prefers-reduced-motion: reduce) { .runner, .snail { transition: opacity .2s; } }
