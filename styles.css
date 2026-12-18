@@ -419,28 +419,31 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes wave { 50% { transform: skewY(-12deg) scaleX(.85); } }
 @media (prefers-reduced-motion: reduce) { .race.done .finish::after { animation: none; } }
 
-/* The runner talks: a small paper bubble under the line, its tail at his feet.
+/* The runner talks: a solid accent bubble under the line, its tail at his feet.
    script.js sets --x (bubble offset) and --tail (tail position inside it). */
 .says {
   position: absolute; left: 0; top: calc(100% + 11px); z-index: 1; margin: 0;
-  width: max-content; max-width: min(290px, 100vw - 24px); padding: 9px 15px 10px;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
-  font: italic 500 1rem/1.35 var(--serif); text-wrap: balance;
+  width: max-content; max-width: min(320px, 100vw - 24px); padding: 11px 18px 12px;
+  background: var(--accent); color: var(--on-accent);
+  border: 1px solid transparent; border-radius: 18px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 35%, transparent), 0 14px 32px -10px color-mix(in srgb, var(--accent) 60%, transparent);
+  font: italic 500 1.125rem/1.35 var(--serif); text-wrap: balance;
   opacity: 0; visibility: hidden;
-  transform: translateX(var(--x, 0px)) translateY(-5px) scale(.94);
+  transform: translateX(var(--x, 0px)) translateY(-6px) scale(.8);
   transform-origin: var(--tail, 20px) -6px;
   transition: opacity .16s var(--ease-out), transform .16s var(--ease-out), visibility 0s .16s;
 }
 .says::before {
-  content: ""; position: absolute; left: calc(var(--tail, 20px) - 6px); top: -6px; width: 10px; height: 10px;
-  background: inherit; border: solid var(--border); border-width: 1px 0 0 1px;
+  content: ""; position: absolute; left: calc(var(--tail, 20px) - 7px); top: -6px; width: 13px; height: 13px;
+  background: inherit;
   border-top-left-radius: 3px; transform: rotate(45deg);
 }
 .says.on {
   opacity: 1; visibility: visible; transform: translateX(var(--x, 0px));
-  transition: opacity .25s var(--ease-out), transform .45s var(--ease-out), visibility 0s;
+  transition: opacity .18s var(--ease-out), transform .5s cubic-bezier(.34, 1.5, .5, 1), visibility 0s;
 }
+/* On phones the finish line lands on the accent contact card: flip the colours. */
+@media (max-width: 720px) { .race.done .says { background: var(--surface); color: var(--accent); } }
 .poke {
   position: absolute; left: -16px; bottom: -24px; width: 32px; height: 44px; padding: 0;
   border: 0; border-radius: 10px; background: none; cursor: pointer; pointer-events: auto;
