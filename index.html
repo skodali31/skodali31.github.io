@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -260,6 +260,29 @@
           <li><a href="https://www.linkedin.com/in/sai-kodali-/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg><span>LinkedIn</span></a></li>
         </ul>
       </div>
+
+      <div class="results" aria-labelledby="results-title">
+        <div class="results-text">
+          <h3 id="results-title">Your race results</h3>
+          <p class="verdict" role="status">Almost there. Results go up when you cross the line.</p>
+          <div class="results-do" inert>
+            <button class="btn btn-primary save-bib" type="button">Save your bib</button>
+            <button class="btn btn-soft rerun" type="button">Run it again</button>
+          </div>
+        </div>
+        <div class="bib">
+          <i class="pin"></i><i class="pin"></i><i class="pin"></i><i class="pin"></i>
+          <p class="bib-top">The Sai Kodali 5K</p>
+          <p class="bib-no" aria-label="Bib number">0000</p>
+          <dl>
+            <div><dt>Finish</dt><dd data-k="time">–:––</dd></div>
+            <div><dt>Top speed</dt><dd data-k="speed">–</dd></div>
+            <div><dt>Cramps</dt><dd data-k="cramps">–</dd></div>
+            <div><dt>Pokes</dt><dd data-k="pokes">–</dd></div>
+          </dl>
+          <span class="stamp" aria-hidden="true">Finisher</span>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -267,6 +290,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=43"></script>
+  <script src="script.js?v=44"></script>
 </body>
 </html>

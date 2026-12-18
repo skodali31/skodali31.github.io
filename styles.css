@@ -498,8 +498,8 @@ html.quiet .race.late .pace { right: 20px; }
   opacity: 1; visibility: visible; transform: translateX(var(--x, 0px));
   transition: opacity .18s var(--ease-out), transform .5s cubic-bezier(.34, 1.5, .5, 1), visibility 0s;
 }
-/* On phones the finish line lands on the accent contact card: flip the colours. */
-@media (max-width: 720px) { .race.done .says { background: var(--surface); color: var(--accent); } }
+/* The finish line lands on the accent contact card: flip the colours. */
+.race.done .says { background: var(--surface); color: var(--accent); }
 .poke {
   position: absolute; left: -16px; bottom: -24px; width: 32px; height: 44px; padding: 0;
   border: 0; border-radius: 10px; background: none; cursor: pointer; pointer-events: auto;
@@ -747,3 +747,49 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .stat-num .reel > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; }
 .stat-num.rolled .reel { transform: translateY(calc(var(--t) * -1.1em)); }
 .stat-num .ch { display: inline-block; line-height: 1.1em; }
+
+/* Race results: a paper bib that fills in when you cross the finish line.
+   script.js adds .posted; the space is there from the start, so nothing jumps. */
+.results {
+  margin-top: clamp(40px, 6vw, 64px); display: grid; gap: 36px; align-items: center; justify-items: center; text-align: center;
+}
+html:not(.js) .results { display: none; }
+.results h3 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); margin-bottom: 10px; }
+.verdict { min-height: 2.8em; max-width: 30ch; margin: 0 auto 18px; color: var(--muted); font: italic 500 1.2rem/1.4 var(--serif); text-wrap: balance; }
+.results-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; opacity: 0; transition: opacity .4s .7s; }
+.results-do .btn { border: 0; font: 600 1rem/1.2 var(--sans); cursor: pointer; min-width: 150px; }
+.posted .results-do { opacity: 1; }
+.bib {
+  position: relative; width: min(100%, 440px); padding-bottom: 22px; rotate: -1.6deg; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shot-shadow);
+}
+.bib p { margin: 0; }
+.bib-top { background: var(--accent); color: var(--on-accent); padding: 13px 40px 14px; font: 600 1.2rem/1.3 var(--serif); }
+.bib-no { padding: 16px 0 12px; font: 600 clamp(4.8rem, 22vw, 6.6rem)/1 var(--serif); letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; }
+.pin { position: absolute; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3); }
+.pin:nth-of-type(odd) { left: 14px; } .pin:nth-of-type(even) { right: 14px; }
+.pin:nth-of-type(-n+2) { top: 14px; } .pin:nth-of-type(n+3) { bottom: 14px; }
+.bib dl { display: grid; grid-template-columns: 1fr 1.6fr 1fr 1fr; gap: 4px; margin: 0; padding: 0 22px; }
+.bib dt { color: var(--muted); font-size: .8rem; font-weight: 500; white-space: nowrap; }
+.bib dd { margin: 0; font: 600 1.25rem/1.4 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.stamp {
+  position: absolute; right: 22px; top: 76px; padding: 5px 11px; border: 2.5px solid var(--accent); border-radius: 7px;
+  color: var(--accent); background: color-mix(in srgb, var(--surface) 82%, transparent);
+  font: 600 .95rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase;
+  rotate: -11deg; opacity: 0; scale: 2.2;
+}
+.posted .stamp { opacity: 1; scale: 1; transition: opacity .12s 1.1s, scale .26s cubic-bezier(.5, 0, .9, .5) 1.1s; }
+.posted .bib { animation: thump .36s var(--ease-out) 1.34s; }
+@keyframes thump { 30% { transform: scale(.975) rotate(.8deg); } }
+@media (min-width: 820px) {
+  .results { grid-template-columns: 1fr 440px; gap: 56px; text-align: left; justify-items: stretch; padding-inline: clamp(0px, 4vw, 48px); }
+  .verdict { margin-inline: 0; }
+  .results-do { justify-content: flex-start; }
+  .bib { text-align: center; }
+}
+@media (max-width: 480px) { .bib-no { font-size: 4.6rem; padding: 26px 0 16px; } .stamp { right: 12px; top: 64px; font-size: .78rem; padding: 4px 8px; } }
+@media (max-width: 380px) { .bib dl { padding: 0 12px; } .bib dd { font-size: 1.05rem; } .bib dt { font-size: .75rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .results-do, .posted .stamp { transition: none; }
+  .posted .bib { animation: none; }
+}

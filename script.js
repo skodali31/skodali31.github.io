@@ -332,6 +332,7 @@ sections.forEach((s) => s && spy.observe(s));
       else if (run > 1500 && now - linkAt > 2000 && now - sprintAt > 8000) {
         sprintAt = now; trail = [];
         say(FAST[sprints++ % FAST.length], HOLD);
+        race.dispatchEvent(new Event("cramp"));       // goes on the visitor's race results
       }
     }
     const key = due();
@@ -1192,5 +1193,172 @@ draw by fifty-moves
     size();
     if (document.fonts) document.fonts.ready.then(size);
     io.observe(n);
+  });
+})();
+
+// Race results. The clock starts on the first scroll and stops when the runner
+// reaches the finish; the bib below the contact card then fills in with how the
+// visitor actually scrolled, and the runner gives his opinion. The bib can be
+// saved as an image. Everything stays in this page; nothing is sent anywhere.
+(() => {
+  const box = document.querySelector(".results"), race = document.querySelector(".race");
+  if (!box || !race) return;
+  const bib = box.querySelector(".bib"), verdict = box.querySelector(".verdict"), tools = box.querySelector(".results-do");
+  const no = box.querySelector(".bib-no"), cell = (k) => box.querySelector(`[data-k="${k}"]`);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement;
+  const WAITING = verdict.textContent, BLANK = { time: "–:––", speed: "–", cramps: "–", pokes: "–" };
+  const RECORD = 12 * 60 + 35;                          // men's 5000 m world record, 12:35
+
+  let number;
+  try { number = localStorage.getItem("bib"); } catch (e) {}
+  if (!/^\d{4}$/.test(number || "")) {
+    number = String(1000 + Math.floor(Math.random() * 9000));
+    try { localStorage.setItem("bib", number); } catch (e) {}
+  }
+  no.textContent = number;
+
+  let run;                                              // this attempt
+  const reset = () => { run = { on: false, over: false, secs: 0, last: 0, from: 1, top: 0, cramps: 0, pokes: 0, exp: 0, cut: false }; };
+  reset();
+  const exp = document.getElementById("experience");
+  const length = () => Math.max(1, root.scrollHeight - innerHeight - 120);
+
+  // Only time spent with the page in view counts.
+  const tick = (now = performance.now()) => {
+    if (run.on && !run.over && !document.hidden) {
+      const dt = Math.min(2, (now - run.last) / 1000), b = exp.getBoundingClientRect();
+      run.secs += dt;
+      if (b.top < innerHeight * .6 && b.bottom > innerHeight * .4) run.exp += dt;
+    }
+    run.last = now;
+  };
+  setInterval(tick, 250);
+
+  let trail = [], linkAt = -1e4;
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    linkAt = performance.now();
+    if (a.hash === "#contact" && run.secs < 15) run.cut = true;
+  });
+  race.addEventListener("cramp", () => { if (!run.over) run.cramps++; });
+  race.querySelector(".poke").addEventListener("click", () => { if (!run.over && !root.classList.contains("quiet")) run.pokes++; });
+
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const opinion = () => {
+    const s = run.secs, under = Math.floor((RECORD - s) / 60);
+    if (root.classList.contains("quiet")) return "The snail also finished. He has no comment.";
+    if (run.cut) return "“you took the shortcut. the course marshals saw that.”";
+    if (run.from > .5) return "“you started halfway through. that's called cheating.”";
+    if (s < 12) return "“that wasn't running. that was falling down the stairs.”";
+    if (run.cramps > 2) return `“you gave me ${run.cramps} cramps. i'm telling coach.”`;
+    if (run.pokes > 4) return `“you poked me ${run.pokes} times. i counted.”`;
+    if (run.exp < 2) return "“good time, but you flew right past Experience. that was the scenic part.”";
+    if (under >= 1) return `“that beats the 5K world record by ${under} minute${under > 1 ? "s" : ""}. nobody's going to believe us.”`;
+    return "“not a world record, but you read the whole thing. respect.”";
+  };
+
+  // Count each number up to its value.
+  const roll = (el, to, show, wait) => {
+    if (still.matches) { el.textContent = show(to); return; }
+    const t0 = performance.now() + wait, mine = run;
+    const step = (now) => {
+      if (mine !== run) return;
+      const t = Math.min(1, Math.max(0, (now - t0) / 700));
+      if (t > 0) el.textContent = show(to * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step); else el.textContent = show(to);
+    };
+    requestAnimationFrame(step);
+  };
+  const whole = (n) => Math.round(n).toLocaleString("en-US");
+  const finish = () => {
+    tick();
+    run.over = true;
+    roll(cell("time"), run.secs, clock, 0);
+    roll(cell("speed"), run.top, (n) => whole(n) + " km/h", 120);
+    roll(cell("cramps"), run.cramps, whole, 240);
+    roll(cell("pokes"), run.pokes, whole, 360);
+    verdict.textContent = opinion();
+    box.classList.add("posted");
+    tools.inert = false;
+  };
+
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const now = performance.now(), y = scrollY, dy = y - lastY;
+    lastY = y;
+    if (run.over || !dy || root.classList.contains("intro")) return;
+    const at = Math.min(1, y / length());
+    const jump = Math.abs(dy) > innerHeight;            // a reload restoring its place, not a sprint
+    if (!run.on) { run.on = true; run.last = now; run.from = jump ? at : Math.max(0, (y - dy) / length()); }
+    run.from = Math.min(run.from, at);
+    // Top speed over half a second, with the page as a 5 km course.
+    trail = trail.filter(([t]) => now - t < 500);
+    if (!jump) trail.push([now, dy]);
+    if (trail.length > 3 && now - linkAt > 2000) {
+      const px = Math.abs(trail.reduce((sum, [, d]) => sum + d, 0));
+      run.top = Math.max(run.top, px / length() * 5 / .5 * 3600);
+    }
+    if (race.classList.contains("done")) finish();
+  }, { passive: true });
+
+  box.querySelector(".rerun").addEventListener("click", () => {
+    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
+    const home = () => {                                // back on the start line first
+      if (scrollY > 4) return requestAnimationFrame(home);
+      reset(); trail = [];
+      box.classList.remove("posted");
+      tools.inert = true;
+      verdict.textContent = WAITING;
+      Object.entries(BLANK).forEach(([k, v]) => (cell(k).textContent = v));
+      document.querySelector(".brand, header a")?.focus({ preventScroll: true });
+    };
+    home();
+  });
+
+  // The same bib, drawn on a canvas in the current theme's colours.
+  const paint = async () => {
+    await document.fonts?.ready;
+    const css = getComputedStyle(root), v = (n) => css.getPropertyValue(n).trim();
+    const c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 1200, H = c.height = 1000;
+    g.fillStyle = v("--bg"); g.fillRect(0, 0, W, H);
+    g.save();
+    g.shadowColor = "rgba(40, 30, 20, .22)"; g.shadowBlur = 50; g.shadowOffsetY = 22;
+    g.fillStyle = v("--surface"); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40); g.fill();
+    g.restore();
+    g.save(); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40); g.clip();
+    g.fillStyle = v("--accent"); g.fillRect(90, 80, 1020, 130); g.restore();
+    g.fillStyle = v("--bg");
+    [[130, 120], [1070, 120], [130, 820], [1070, 820]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); });
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillStyle = v("--on-accent"); g.font = `600 52px ${v("--serif")}`; g.fillText("The Sai Kodali 5K", W / 2, 163);
+    g.fillStyle = v("--text"); g.font = `600 250px ${v("--serif")}`; g.fillText(number, W / 2, 480);
+    [["Finish", "time"], ["Top speed", "speed"], ["Cramps", "cramps"], ["Pokes", "pokes"]].forEach(([name, k], i) => {
+      const x = [245, 535, 800, 985][i];
+      g.fillStyle = v("--muted"); g.font = `500 28px ${v("--sans")}`; g.fillText(name, x, 600);
+      g.fillStyle = v("--text"); g.font = `600 50px ${v("--serif")}`; g.fillText(cell(k).textContent, x, 662);
+    });
+    g.fillStyle = v("--muted"); let size = 36;
+    do g.font = `italic 500 ${size--}px ${v("--serif")}`; while (g.measureText(verdict.textContent).width > 880);
+    g.fillText(verdict.textContent, W / 2, 780);
+    g.save(); g.translate(955, 290); g.rotate(-.2); g.globalAlpha = .9;
+    g.strokeStyle = g.fillStyle = v("--accent"); g.lineWidth = 7; g.font = `600 36px ${v("--sans")}`;
+    g.beginPath(); g.roundRect(-115, -35, 230, 70, 12); g.stroke(); g.fillText("FINISHER", 0, 13); g.restore();
+    g.fillStyle = v("--muted"); g.font = `500 28px ${v("--sans")}`; g.fillText("skodali31.github.io", W / 2, 940);
+    return new Promise((done) => c.toBlob(done, "image/png"));
+  };
+  const save = box.querySelector(".save-bib");
+  save.addEventListener("click", async () => {
+    const file = new File([await paint()], "sai-kodali-5k-bib.png", { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) {}                 // closed the share sheet
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    save.textContent = "Saved";
+    setTimeout(() => (save.textContent = "Save your bib"), 2000);
   });
 })();
