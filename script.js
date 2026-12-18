@@ -226,8 +226,8 @@ sections.forEach((s) => s && spy.observe(s));
   // hold on for a moment, or the next section would cut them off mid-sprint.
   const HOLD = 1500;
   let showing = false, nagging = false, holdUntil = 0, hide, settle;
-  const say = (line, hold = 0) => {
-    if (quiet) return;
+  const say = (line, hold = 0, force = false) => {
+    if (quiet && !force) return;
     text.textContent = line;
     fit();
     place();
@@ -258,7 +258,7 @@ sections.forEach((s) => s && spy.observe(s));
       if (!key) return;
       if (flying()) return queue(80);                   // passing through, not arriving
       const left = holdUntil - performance.now();
-      if (showing && left > 0) return queue(left);
+      if (left > 0) return queue(left);
       if (document.hidden || document.documentElement.classList.contains("intro") ||
           document.querySelector(".nav-links.open")) return queue(600);   // not now, try again shortly
       remember(key);
@@ -327,9 +327,76 @@ sections.forEach((s) => s && spy.observe(s));
   const sync = () => {
     root.classList.toggle("quiet", quiet);
     btn.setAttribute("aria-pressed", quiet);
+    btn.title = quiet ? "Unmute the runner" : "Mute the runner";
     pokeBtn.setAttribute("aria-label", quiet ? "Poke the snail" : "Poke the runner");
   };
   sync();
+
+  // The swap. Muting: he jumps, curls up and vanishes in a puff; a shell drops
+  // in rolling, the snail slides out of it and shushes the page. Unmuting runs
+  // it the other way. Pressing again mid-swap starts the new one cleanly.
+  const runner = race.querySelector(".runner"), snail = race.querySelector(".snail");
+  const house = race.querySelector(".house"), slug = race.querySelector(".slug");
+  const OUT = "cubic-bezier(.23, 1, .32, 1)";
+  let acts = [], then;
+  const act = (el, frames, opts) => { const a = el.animate(frames, { fill: "backwards", ...opts }); acts.push(a); return a; };
+  const puff = (delay) => {
+    for (let i = 0; i < 8; i++) {
+      const d = document.createElement("span"), a = Math.PI * (i / 7), r = 15 + (i % 3) * 5;
+      d.className = "puff";
+      race.querySelector(".runner-pos").append(d);
+      const gone = () => d.remove();
+      act(d, [
+        { transform: "scale(0)", opacity: 0 },
+        { transform: "scale(1.1)", opacity: .9, offset: .15 },
+        { transform: `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(-Math.sin(a) * r * .8).toFixed(1)}px) scale(.2)`, opacity: 0 },
+      ], { duration: 560, delay, easing: OUT, fill: "both" }).finished.then(gone, gone);
+    }
+  };
+  const swap = () => {
+    clearTimeout(then);
+    acts.forEach((a) => a.cancel());
+    acts = [];
+    const mid = { transformOrigin: "50% 50%" };
+    if (quiet) {
+      if (still.matches) return say("shhh.", 0, true);
+      act(runner, [
+        { ...mid, opacity: 1, translate: "0 0", scale: "1 1", rotate: "0deg" },
+        { ...mid, opacity: 1, translate: "0 3px", scale: "1.15 .8", rotate: "0deg", offset: .18 },
+        { ...mid, opacity: 1, translate: "0 -9px", scale: ".9 1.05", rotate: "40deg", offset: .5 },
+        { ...mid, opacity: 1, translate: "0 -5px", scale: ".3 .3", rotate: "400deg", offset: .95 },
+        { ...mid, opacity: 0, translate: "0 -5px", scale: ".2 .2", rotate: "420deg" },
+      ], { duration: 620, easing: "linear" });
+      puff(540);
+      act(snail, [{ opacity: 0, scale: 1 }, { opacity: 1, scale: 1, offset: .02 }, { opacity: 1, scale: 1 }], { duration: 900, delay: 580 });
+      act(house, [
+        { transform: "translate(-4px, -9px) rotate(-420deg) scale(.4)", easing: "ease-in" },
+        { transform: "translate(-2px, 1.5px) rotate(-150deg) scale(1)", offset: .4, easing: "ease-out" },
+        { transform: "translate(0, -4px) rotate(-60deg) scale(1)", offset: .65, easing: "ease-in" },
+        { transform: "none" },
+      ], { duration: 620, delay: 580 });
+      act(slug, [{ transform: "scale(0, .6)" }, { transform: "scale(1.16, .95)", offset: .6 }, { transform: "scale(1)" }],
+        { duration: 480, delay: 1150, easing: OUT });
+      then = setTimeout(() => say("shhh.", 0, true), 1500);
+      return;
+    }
+    const hello = () => say("miss me? the snail was getting cocky.", HOLD);
+    if (still.matches) return hello();
+    holdUntil = performance.now() + 1200;               // nobody talks mid-flip
+    act(slug, [{ transform: "scale(1)" }, { transform: "scale(0, .6)" }], { duration: 220, easing: "ease-in", fill: "both" });
+    act(house, [{ transform: "none", offset: 0 }, { transform: "none", offset: .4 }, { transform: "translate(2px, -8px) rotate(260deg) scale(.3)" }],
+      { duration: 480, easing: "ease-in", fill: "both" });
+    act(snail, [{ opacity: 1, scale: 1 }, { opacity: 1, scale: 1, offset: .95 }, { opacity: 0, scale: 1 }], { duration: 480 });
+    puff(400);
+    act(runner, [
+      { ...mid, opacity: 0, translate: "0 -5px", scale: ".2 .2", rotate: "-300deg" },
+      { ...mid, opacity: 1, translate: "0 -10px", scale: "1 1", rotate: "0deg", offset: .5 },
+      { ...mid, opacity: 1, translate: "0 3px", scale: "1.15 .8", rotate: "0deg", offset: .75 },
+      { ...mid, opacity: 1, translate: "0 0", scale: "1 1", rotate: "0deg" },
+    ], { duration: 560, delay: 450, easing: "ease-out" })
+      .finished.then(() => acts.forEach((a) => a.cancel()), () => {});
+    then = setTimeout(hello, 900);
+  };
   let near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
   const plead = (line) => {
     if (quiet || root.classList.contains("intro")) return;
@@ -363,9 +430,9 @@ sections.forEach((s) => s && spy.observe(s));
     quiet = !quiet;
     sync();
     try { quiet ? localStorage.setItem("quiet", "1") : localStorage.removeItem("quiet"); } catch (e) {}
+    swap();
     if (quiet) { clearTimeout(bored); clearTimeout(settle); return; }
     warnedAt = performance.now();
-    say("miss me? the snail was getting cocky.");
     wait(PATIENCE);
   });
 
