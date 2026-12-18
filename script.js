@@ -110,6 +110,7 @@ sections.forEach((s) => s && spy.observe(s));
     const arm = (t) => limb(sx, sy, -40 * amp * t, 70 * amp + 10, 4, 3.6);
     body.setAttribute("d",
       `${leg(s, 1)} ${leg(-s, -1)} M${hx},${hy} L${sx.toFixed(2)},${sy.toFixed(2)} ${arm(-s)} ${arm(s)}`);
+    race.style.setProperty("--crawl", (1 - 0.14 * amp * Math.abs(s)).toFixed(3));   // the snail bunches up and stretches
     race.querySelector(".head").setAttribute("cx", (sx + Math.sin(lean * rad) * 3).toFixed(2));
     race.querySelector(".head").setAttribute("cy", (sy - 4.2).toFixed(2));
   };
@@ -161,7 +162,8 @@ sections.forEach((s) => s && spy.observe(s));
 // The runner talks. Each section gets one line per visit, said once you have
 // settled there (so jumping through the nav doesn't set off every line on the
 // way). He also notices very fast scrolling, either way, gets
-// impatient if you stop for a while, and answers when poked.
+// impatient if you stop for a while, and answers when poked. Quiet mode
+// replaces him with a snail who says nothing; he would rather you didn't.
 (() => {
   const race = document.querySelector(".race");
   const bubble = race?.querySelector(".says");
@@ -184,6 +186,10 @@ sections.forEach((s) => s && spy.observe(s));
     "still reading? i can wait. i guess.",
     "scroll. please. i'm begging you.",
   ];
+  const NEAR = ["oh, you don't want to click that button.", "still eyeing that button, huh.", "that button does nothing. trust me.", "we were having such a nice run."];
+  const HOVER = ["wait. let's talk about this.", "step away from the button.", "don't. you. dare.", "you'll regret it. the other guy is so slow."];
+  const root = document.documentElement;
+  let quiet = root.classList.contains("quiet");
   const works = document.querySelectorAll(".work");
   const stops = [["tether", works[0]], ["tempo", works[1]], ["patternly", works[2]],
     ...["experience", "about", "contact"].map((id) => [id, document.getElementById(id)])];
@@ -216,15 +222,18 @@ sections.forEach((s) => s && spy.observe(s));
     bubble.style.width = width + "px";
   };
 
-  const MIN_READ = 2200;
-  let showing = false, nagging = false, saidAt = 0, hide, settle;
-  const say = (line) => {
+  // A new line replaces whatever is up. Only his reactions to your scrolling
+  // hold on for a moment, or the next section would cut them off mid-sprint.
+  const HOLD = 1500;
+  let showing = false, nagging = false, holdUntil = 0, hide, settle;
+  const say = (line, hold = 0) => {
+    if (quiet) return;
     text.textContent = line;
     fit();
     place();
     bubble.classList.add("on");
     showing = true;
-    saidAt = performance.now();
+    holdUntil = performance.now() + hold;
     clearTimeout(hide);
     hide = setTimeout(close, 2000 + line.length * 40);
   };
@@ -240,15 +249,15 @@ sections.forEach((s) => s && spy.observe(s));
     let here = "top";
     stops.forEach(([key, el]) => { if (el && el.getBoundingClientRect().top < innerHeight * 0.55) here = key; });
     if (race.classList.contains("done")) here = "finish";
-    return !LINES[here] || said.has(here) || (here === "top" && scrollY < 8) ? null : here;
+    return quiet || !LINES[here] || said.has(here) || (here === "top" && scrollY < 8) ? null : here;
   };
   const queue = (ms) => {
     clearTimeout(settle);
     settle = setTimeout(() => {
       const key = due();
       if (!key) return;
-      // Let a line be read before the next one takes over.
-      const left = MIN_READ - (performance.now() - saidAt);
+      if (flying()) return queue(80);                   // passing through, not arriving
+      const left = holdUntil - performance.now();
       if (showing && left > 0) return queue(left);
       if (document.hidden || document.documentElement.classList.contains("intro") ||
           document.querySelector(".nav-links.open")) return queue(600);   // not now, try again shortly
@@ -264,7 +273,7 @@ sections.forEach((s) => s && spy.observe(s));
   const wait = (ms) => {
     clearTimeout(bored);
     bored = setTimeout(() => {
-      if (race.classList.contains("done")) return;
+      if (quiet || race.classList.contains("done")) return;
       if (showing || document.hidden || document.documentElement.classList.contains("intro") ||
           document.querySelector(".nav-links.open")) return wait(3000);
       say(WAITING[gripe++ % WAITING.length]);
@@ -278,39 +287,101 @@ sections.forEach((s) => s && spy.observe(s));
 
   // Speed check: distance covered in the last 600ms, in one direction. Nav
   // links glide down quickly on their own, so they don't count as sprinting.
+  const covered = () => {
+    const now = performance.now();
+    trail = trail.filter(([t]) => now - t < 600);
+    return trail.reduce((sum, [, d]) => sum + d, 0);
+  };
+  const flying = () => {
+    const last = trail.filter(([t]) => performance.now() - t < 200);
+    return last.length > 2 && Math.abs(last.reduce((sum, [, d]) => sum + d, 0)) > 400;
+  };
   let lastY = scrollY, trail = [], linkAt = -1e4, lastKey = null;
   document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')) linkAt = performance.now(); });
   let sprints = 0, sprintAt = -1e4;                   // repeats, but not more than every 8s
-  const react = (key) => { if (!said.has(key)) { trail = []; remember(key); say(LINES[key]); } };
+  const react = (key) => { if (!said.has(key)) { trail = []; remember(key); say(LINES[key], HOLD); } };
   addEventListener("scroll", () => {
     const dy = scrollY - lastY, now = performance.now();
     lastY = scrollY;
     if (dy) { wait(PATIENCE); if (nagging) close(); }
     if (trail.length && trail[0][1] * dy < 0) trail = [];
     if (dy) trail.push([now, dy]);
-    trail = trail.filter(([t]) => now - t < 600);
     if (showing) place();
-    const run = trail.reduce((sum, [, d]) => sum + d, 0);
-    if (trail.length > 3 && !document.documentElement.classList.contains("intro")) {   // more than one jump, so a real scroll
+    const run = covered();
+    if (!quiet && trail.length > 3 && !document.documentElement.classList.contains("intro")) {   // more than one jump, so a real scroll
       if (run < -1200) react("back");
       else if (run > 1500 && now - linkAt > 2000 && now - sprintAt > 8000) {
         sprintAt = now; trail = [];
-        say(FAST[sprints++ % FAST.length]);
+        say(FAST[sprints++ % FAST.length], HOLD);
       }
     }
     const key = due();
-    if (key !== lastKey) { lastKey = key; clearTimeout(settle); if (key) queue(400); }
+    if (key !== lastKey) { lastKey = key; clearTimeout(settle); if (key) queue(showing ? 60 : 300); }
   }, { passive: true });
   addEventListener("resize", () => { if (showing) { fit(); place(); } });
 
+  // Quiet mode, and the runner's attempts to talk you out of it.
+  const btn = document.querySelector(".quiet-toggle");
+  const pokeBtn = race.querySelector(".poke");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const sync = () => {
+    root.classList.toggle("quiet", quiet);
+    btn.setAttribute("aria-pressed", quiet);
+    pokeBtn.setAttribute("aria-label", quiet ? "Poke the snail" : "Poke the runner");
+  };
+  sync();
+  let near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
+  const plead = (line) => {
+    if (quiet || root.classList.contains("intro")) return;
+    warnedAt = performance.now();
+    say(line);
+    nagging = false;
+    wait(PATIENCE);
+  };
+  document.addEventListener("pointermove", (e) => {
+    if (quiet || e.pointerType !== "mouse") return;
+    const r = btn.getBoundingClientRect();
+    const d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    const other = e.target.closest?.("a, button");      // on its way to a different control
+    if (!near && d < 75 && (!other || other === btn)) {
+      near = true;
+      if (performance.now() - warnedAt > 4000) plead(NEAR[nearN++ % NEAR.length]);
+    } else if (near && d > 130) near = false;
+  }, { passive: true });
+  // Right on the button: let the first line land, then beg.
+  const beg = () => {
+    clearTimeout(pleading);
+    pleading = setTimeout(() => plead(HOVER[hoverN++ % HOVER.length]), Math.max(0, 1500 - (performance.now() - warnedAt)));
+  };
+  btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") beg(); });
+  btn.addEventListener("pointerleave", () => clearTimeout(pleading));
+  btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) beg(); });
+  btn.addEventListener("blur", () => clearTimeout(pleading));
+  btn.addEventListener("click", () => {
+    clearTimeout(pleading);
+    if (showing) close();
+    quiet = !quiet;
+    sync();
+    try { quiet ? localStorage.setItem("quiet", "1") : localStorage.removeItem("quiet"); } catch (e) {}
+    if (quiet) { clearTimeout(bored); clearTimeout(settle); return; }
+    warnedAt = performance.now();
+    say("miss me? the snail was getting cocky.");
+    wait(PATIENCE);
+  });
+
   let poke = 0;
-  race.querySelector(".poke").addEventListener("click", () => {
+  pokeBtn.addEventListener("click", () => {
+    if (quiet) {                                      // the snail just tucks into his shell
+      if (!still.matches) race.querySelector(".slug").animate(
+        { transform: ["scale(1)", "scale(.35, .6)", "scale(.35, .6)", "scale(1)"], offset: [0, .2, .7, 1] }, { duration: 1100, easing: "ease-out" });
+      return;
+    }
     const line = POKES[poke++ % POKES.length];
     say(line);
     nagging = false;
     wait(PATIENCE);
     race.querySelector('[role="status"]').textContent = line;
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!still.matches) {
       race.querySelector(".runner").animate(
         { translate: ["0 0", "0 -6px", "0 0"] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
     }

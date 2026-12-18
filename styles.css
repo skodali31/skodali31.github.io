@@ -108,15 +108,15 @@ p { margin: 0; text-wrap: pretty; }
 .nav-links a:hover { color: var(--text); background: var(--accent-soft); }
 .nav-links a.active { color: var(--accent); background: var(--accent-soft); }
 
-.theme-toggle, .menu-toggle {
+.theme-toggle, .quiet-toggle, .menu-toggle {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
   height: 44px; border-radius: 999px; cursor: pointer; font: inherit; font-size: .95rem;
   transition: border-color .15s, color .15s, transform .15s var(--ease-out);
 }
-.theme-toggle { width: 44px; display: grid; place-items: center; }
-.theme-toggle svg { width: 18px; height: 18px; }
-.theme-toggle:hover, .menu-toggle:hover { border-color: var(--accent); color: var(--accent); }
-.theme-toggle:active, .menu-toggle:active { transform: scale(.94); }
+.theme-toggle, .quiet-toggle { width: 44px; flex: none; padding: 0; display: grid; place-items: center; }
+.theme-toggle svg, .quiet-toggle svg { width: 18px; height: 18px; }
+.theme-toggle:hover, .quiet-toggle:hover, .menu-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle:active, .quiet-toggle:active, .menu-toggle:active { transform: scale(.94); }
 .theme-toggle .moon { display: none; }
 :root[data-theme="dark"] .theme-toggle .sun { display: none; }
 :root[data-theme="dark"] .theme-toggle .moon { display: block; }
@@ -124,7 +124,17 @@ p { margin: 0; text-wrap: pretty; }
   :root:not([data-theme="light"]) .theme-toggle .sun { display: none; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: block; }
 }
+.quiet-toggle .hush { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .35s var(--ease-out); }
+.quiet-toggle .talk { transition: opacity .2s; }
+html.quiet .quiet-toggle .hush { stroke-dashoffset: 0; }
+html.quiet .quiet-toggle .talk { opacity: 0; }
+html:not(.js) .quiet-toggle { display: none; }
 .menu-toggle { display: none; padding: 0 18px; font-weight: 500; }
+@media (max-width: 380px) {
+  .nav-inner { gap: 6px; }
+  .menu-toggle { padding: 0 11px; }
+  .logo { font-size: 1.15rem; }
+}
 
 @media (max-width: 720px) {
   .menu-toggle { display: inline-block; }
@@ -367,7 +377,7 @@ p { margin: 0; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle { transition: none; }
+  .nav-links, .btn, .theme-toggle, .quiet-toggle, .quiet-toggle .hush { transition: none; }
 }
 
 /* Running: the page is a 5K. The header's bottom edge is the course, a
@@ -395,7 +405,21 @@ p { margin: 0; text-wrap: pretty; }
   position: absolute; left: -12px; bottom: -2px; width: 24px; height: 28px; overflow: visible;
   transition: transform .25s var(--ease-out);
 }
-.race.back .runner { transform: scaleX(-1); }
+.race.back .runner, .race.back .snail { transform: scaleX(-1); }
+/* Quiet mode: the runner is swapped for a snail, who has nothing to say. */
+.snail {
+  position: absolute; left: -15px; bottom: -2px; width: 30px; height: 22px; overflow: visible;
+  fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .25s var(--ease-out);
+}
+.snail .shell { fill: var(--accent); stroke: none; }
+.snail .whorl { stroke: var(--on-accent); stroke-width: 1.3; }
+.snail .slug { transform-box: fill-box; transform-origin: 40% 100%; transform: scaleX(var(--crawl, 1)); }
+.runner, .snail { transition: transform .25s var(--ease-out), scale .45s cubic-bezier(.34, 1.5, .5, 1), opacity .2s var(--ease-out); transform-origin: 50% 100%; }
+html:not(.quiet) .snail, html.quiet .runner { scale: .3; opacity: 0; }
+html.quiet .pace { left: 20px; }
+html.quiet .race.late .pace { right: 20px; }
+@media (prefers-reduced-motion: reduce) { .runner, .snail { transition: opacity .2s; } }
 .runner .head { fill: var(--text); }
 .runner .body { fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pace {
@@ -631,7 +655,7 @@ html.intro-done .hero h1 { animation: none; }
 .skills.glass { --glass-tint: var(--sage); }
 .btn-soft.glass { --glass-tint: var(--accent-soft); --glass-fill: 70%; box-shadow: inset 0 1px 1px var(--rim-hi); }
 .nav-links.glass { padding: 5px; border-radius: 999px; box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
-.theme-toggle.glass, .menu-toggle.glass { box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
+.theme-toggle.glass, .quiet-toggle.glass, .menu-toggle.glass { box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
 .nav { background: color-mix(in srgb, var(--bg) 55%, transparent); }
 @media (max-width: 720px) {
   .nav-links.glass { position: absolute; z-index: 5; border-radius: 18px; padding: 8px; background: var(--surface); box-shadow: inset 0 1px 1px var(--rim-hi), var(--shadow); }
