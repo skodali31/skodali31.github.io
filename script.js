@@ -158,6 +158,130 @@ sections.forEach((s) => s && spy.observe(s));
   update(false);
 })();
 
+// The runner talks. Each section gets one line per visit, said once you have
+// settled there (so jumping through the nav doesn't set off every line on the
+// way). He also notices very fast scrolling, either way, and answers when poked.
+(() => {
+  const race = document.querySelector(".race");
+  const bubble = race?.querySelector(".says");
+  if (!bubble) return;
+  const text = bubble.querySelector(".says-text");
+  const LINES = {
+    top: "oh, we're running? ok.",
+    tether: "$1.61 saved per task. that's 0.557 McChickens.",   // $2.71 - $1.10, at about $2.89 each
+    tempo: "62 million positions a second. i can barely do one 5K.",
+    experience: "this is the part recruiters slow down for.",
+    about: "catching my breath. read slowly.",
+    finish: "new PR. please don't check the time.",
+    back: "wait, we already ran this part.",
+    fast: "whoa. this is a 5K, not a sprint.",
+  };
+  const POKES = ["i'm working here.", "do i look like a button?", "careful. shin splints.", "the projects are clickable too, you know."];
+  const works = document.querySelectorAll(".work");
+  const stops = [["tether", works[0]], ["tempo", works[1]], ["patternly", works[2]],
+    ...["experience", "about", "contact"].map((id) => [id, document.getElementById(id)])];
+
+  let said = new Set();
+  try { said = new Set(JSON.parse(sessionStorage.getItem("runnerSaid") || "[]")); } catch (e) {}
+  const remember = (key) => {
+    said.add(key);
+    try { sessionStorage.setItem("runnerSaid", JSON.stringify([...said])); } catch (e) {}
+  };
+
+  // Keep the tail under the runner while the bubble stays on the page.
+  let width = 0;
+  const place = () => {
+    const w = race.clientWidth, x = (parseFloat(race.style.getPropertyValue("--p")) || 0) * w;
+    const left = Math.max(-12, Math.min(w - width + 12, x - 22));
+    bubble.style.setProperty("--x", left.toFixed(1) + "px");
+    bubble.style.setProperty("--tail", (x - left).toFixed(1) + "px");
+  };
+
+  // Hug the balanced lines: a wrapped bubble would otherwise stay at max width.
+  const fit = () => {
+    bubble.style.width = "";
+    const r = document.createRange();
+    r.selectNodeContents(text);
+    const cs = getComputedStyle(bubble);
+    const scale = bubble.getBoundingClientRect().width / bubble.offsetWidth || 1;
+    const inner = Math.ceil(r.getBoundingClientRect().width / scale) + 1;
+    width = inner + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+    bubble.style.width = width + "px";
+  };
+
+  const MIN_READ = 2200;
+  let showing = false, saidAt = 0, hide, settle;
+  const say = (line) => {
+    text.textContent = line;
+    fit();
+    place();
+    bubble.classList.add("on");
+    showing = true;
+    saidAt = performance.now();
+    clearTimeout(hide);
+    hide = setTimeout(() => {
+      bubble.classList.remove("on");
+      showing = false;
+      queue(600);                                     // something may have come up meanwhile
+    }, 2000 + line.length * 40);
+  };
+
+  // The line that fits where the page is now, or null if it was already said.
+  const due = () => {
+    let here = "top";
+    stops.forEach(([key, el]) => { if (el && el.getBoundingClientRect().top < innerHeight * 0.55) here = key; });
+    if (race.classList.contains("done")) here = "finish";
+    return !LINES[here] || said.has(here) || (here === "top" && scrollY < 8) ? null : here;
+  };
+  const queue = (ms) => {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const key = due();
+      if (!key) return;
+      // Let a line be read before the next one takes over.
+      const left = MIN_READ - (performance.now() - saidAt);
+      if (showing && left > 0) return queue(left);
+      if (document.hidden || document.documentElement.classList.contains("intro") ||
+          document.querySelector(".nav-links.open")) return queue(600);   // not now, try again shortly
+      remember(key);
+      say(LINES[key]);
+    }, ms);
+  };
+
+  // Speed check: distance covered in the last 600ms, in one direction. Nav
+  // links glide down quickly on their own, so they don't count as sprinting.
+  let lastY = scrollY, trail = [], linkAt = -1e4, lastKey = null;
+  document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')) linkAt = performance.now(); });
+  const react = (key) => { if (!said.has(key)) { trail = []; remember(key); say(LINES[key]); } };
+  addEventListener("scroll", () => {
+    const dy = scrollY - lastY, now = performance.now();
+    lastY = scrollY;
+    if (trail.length && trail[0][1] * dy < 0) trail = [];
+    if (dy) trail.push([now, dy]);
+    trail = trail.filter(([t]) => now - t < 600);
+    if (showing) place();
+    const run = trail.reduce((sum, [, d]) => sum + d, 0);
+    if (trail.length > 3 && !document.documentElement.classList.contains("intro")) {   // more than one jump, so a real scroll
+      if (run < -1200) react("back");
+      else if (run > 1800 && now - linkAt > 2000) react("fast");
+    }
+    const key = due();
+    if (key !== lastKey) { lastKey = key; clearTimeout(settle); if (key) queue(400); }
+  }, { passive: true });
+  addEventListener("resize", () => { if (showing) { fit(); place(); } });
+
+  let poke = 0;
+  race.querySelector(".poke").addEventListener("click", () => {
+    const line = POKES[poke++ % POKES.length];
+    say(line);
+    race.querySelector('[role="status"]').textContent = line;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      race.querySelector(".runner").animate(
+        { translate: ["0 0", "0 -6px", "0 0"] }, { duration: 320, easing: "cubic-bezier(.23, 1, .32, 1)" });
+    }
+  });
+})();
+
 // Tempo demo in the hero. Types one rule at a time into the little editor;
 // when a rule is finished the board lights every square that rule can reach,
 // staggered outward, and the status line counts them. Then the rule is
