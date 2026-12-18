@@ -115,7 +115,25 @@ sections.forEach((s) => s && spy.observe(s));
     race.querySelector(".head").setAttribute("cy", (sy - 4.2).toFixed(2));
   };
 
-  race.pose = pose;                                    // the quiet-mode swap borrows his legs
+  // Yanked backwards by the waist: k goes from standing (0) to folded in half
+  // around the hook (1), head, arms and legs all thrown out in front of him.
+  const fold = (k, t) => {
+    const w = (n) => Math.sin(t / 26 + n) * 2 * k;     // flapping
+    const at = (x0, y0, x1, y1) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k].map((v) => v.toFixed(2)).join();
+    const hip = at(0, -9, 1, -10.5), neck = at(0, -17, 8, -17.5);
+    body.setAttribute("d", [
+      `M${hip} Q${at(0, -13, 2, -16.5)} ${neck}`,
+      `M${neck} L${at(1.5, -13.5, 12, -14 + w(0))} L${at(2, -10, 16.5, -14.5 + w(.8))}`,
+      `M${neck} L${at(-1.5, -13.5, 12.5, -18 + w(2))} L${at(-2, -10, 17, -19.5 + w(2.8))}`,
+      `M${hip} L${at(1.3, -4.5, 8, -8 + w(1) / 2)} L${at(2.5, 0, 15, -7 + w(1.6))}`,
+      `M${hip} L${at(-1.3, -4.5, 7.5, -5.5 + w(3) / 2)} L${at(-2.5, 0, 13.5, -2 + w(3.6))}`,
+    ].join(" "));
+    const [hx, hy] = at(0, -21.2, 11.5, -21.5 + w(5) / 2).split(",");
+    race.querySelector(".head").setAttribute("cx", hx);
+    race.querySelector(".head").setAttribute("cy", hy);
+  };
+  race.pose = pose;                                    // the quiet-mode swap borrows these
+  race.fold = fold;
   let lastY = scrollY, dir = 1, phase = 0, amp = 0, target = 0, idle, raf = 0, lastPct = -1;
   const STRIDE = 70;                                   // px of scroll per stride
   const frame = () => {
@@ -346,19 +364,19 @@ sections.forEach((s) => s && spy.observe(s));
   let acts = [], then, legs = 0, cane;
   const act = (el, frames, opts) => { const a = el.animate(frames, { fill: "backwards", ...opts }); acts.push(a); return a; };
   // Run his legs from t0 to t1 (ms from now), then stand him still.
-  const kick = (t0, t1, rate) => {
+  const kick = (t0, t1, draw) => {
     const begin = performance.now();
     const step = (now) => {
       const t = now - begin;
       if (t > t1) { race.pose(0, 0); return; }
-      if (t > t0) race.pose((t - t0) / rate, 1);
+      if (t > t0) draw(t - t0);
       legs = requestAnimationFrame(step);
     };
     legs = requestAnimationFrame(step);
   };
   // A cane lying on its side: long shaft off screen, crook around the avatar.
   // Slides in by `catchAt`, winds up WIND ms before `pullAt`, then rips out.
-  const WIND = 130, BACK = -9, UP = -8;
+  const WIND = 130, BACK = -7, UP = -8;
   const hook = (side, far, catchAt, pullAt, gone) => {
     cane = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     cane.setAttribute("class", "cane");
@@ -385,7 +403,7 @@ sections.forEach((s) => s && spy.observe(s));
       pos.append(d);
       act(d, frames, { duration, delay, easing, fill: "both" }).finished.then(() => d.remove(), () => d.remove());
     };
-    [[8, .7, 22], [13, 1, 28], [18, .55, 20]].forEach(([y, k, gap]) => {
+    [[7, .7, 26], [12, 1, 22], [19, .55, 30]].forEach(([y, k, gap]) => {
       const len = Math.min(far, 260) * k;
       bit("streak", { bottom: y + "px", width: len + "px", transformOrigin: "0 50%" }, [
         { transform: `scaleX(${side}) translate(${BACK - len - gap + 10}px, 0) translateX(${len}px) scaleX(0) translateX(${-len}px)`, opacity: .85 },
@@ -416,23 +434,23 @@ sections.forEach((s) => s && spy.observe(s));
       const gone = 1040, pull = 760, o = (ms) => ms / gone;
       hook(side, far, 480, pull, gone);
       const lean = (deg) => `${deg * side}deg`;
-      // He turns about his chest, where the crook holds him. The rotation is far
-      // quicker than the pull, so his feet leave the ground and stream behind.
+      // Caught from behind: he faces away from the pull, the crook across his
+      // belly, so the waist goes first and everything else is left flying.
+      const away = `scaleX(${-side})`;
       const hold = (o, x, y, deg, easing = "linear", scale = "1 1") =>
-        ({ opacity: 1, scale, transformOrigin: "50% 13px", translate: `${x * side}px ${y}px`, rotate: lean(deg), offset: o, easing });
+        ({ opacity: 1, scale, transform: away, transformOrigin: "50% 15px", translate: `${x * side}px ${y}px`, rotate: lean(deg), offset: o, easing });
       act(runner, [
-        hold(0, 0, 0, 0),
-        hold(o(380), 0, 0, 0, OUT),
+        { ...hold(0, 0, 0, 0), transform: `scaleX(${face})` },
+        { ...hold(o(380), 0, 0, 0, OUT), transform: `scaleX(${face})` },
         hold(o(460), 0, -4, 0, "ease-in"),             // oh no
         hold(o(540), 0, 0, 0),
         hold(o(pull - WIND), 0, 0, 0, OUT),
-        hold(o(pull), BACK + 5, 0, -14, PULL, "1.05 .94"),
-        { rotate: lean(80), scale: "1 1.25", offset: o(pull + 60) },   // whipped flat and stretched
-        { rotate: lean(96), scale: ".92 1.4", offset: o(pull + 160) },
-        hold(1, far, UP, 88, "linear", ".9 1.45"),
+        hold(o(pull), BACK, 0, -8, PULL),
+        { rotate: lean(0), scale: "1.15 1", offset: o(pull + 70) },
+        hold(1, far, UP, 4, "linear", "1.3 .95"),
       ], { duration: gone });
       wake(side, far, pull, gone - pull);
-      kick(pull, gone, 30);
+      kick(pull, gone, (t) => race.fold(Math.min(1, t / 70), t));
       act(snail, [{ opacity: 0, scale: 1 }, { opacity: 1, scale: 1, offset: .02 }, { opacity: 1, scale: 1 }], { duration: 900, delay: gone + 50 });
       act(house, [
         { transform: "translate(-4px, -14px) rotate(-420deg) scale(.4)", easing: "ease-in" },
@@ -452,7 +470,7 @@ sections.forEach((s) => s && spy.observe(s));
     act(snail, [
       { opacity: 1, scale: 1, translate: "0 0" },
       { opacity: 1, scale: 1, translate: "0 0", offset: (pull - WIND) / gone, easing: OUT },
-      { opacity: 1, scale: 1, translate: `${(BACK + 5) * side}px 0`, offset: pull / gone, easing: PULL },
+      { opacity: 1, scale: 1, translate: `${BACK * side}px 0`, offset: pull / gone, easing: PULL },
       { opacity: 1, scale: "1.3 .85", translate: `${far * side}px ${UP}px` },
     ], { duration: gone });
     wake(side, far, pull, gone - pull);
@@ -462,7 +480,7 @@ sections.forEach((s) => s && spy.observe(s));
       { opacity: 1, scale: 1, translate: "0 0", transform: `scaleX(${-side})`, offset: .86, easing: "ease-in-out" },
       { opacity: 1, scale: 1, translate: "0 0", transform: `scaleX(${face})` },
     ], { duration: run, delay: gone });
-    kick(gone, gone + run * .84, 52);
+    kick(gone, gone + run * .84, (t) => race.pose(t / 52, 1));
     then = setTimeout(() => { acts.forEach((a) => a.cancel()); hello(); }, gone + run + 60);
   };
   let near = false, nearN = 0, hoverN = 0, warnedAt = -1e4, pleading;
