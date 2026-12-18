@@ -124,23 +124,23 @@ p { margin: 0; text-wrap: pretty; }
   :root:not([data-theme="light"]) .theme-toggle .sun { display: none; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: block; }
 }
-/* The runner in a cell with its barred door swung open and the padlock undone.
-   Muting swings the door shut across him and snaps the lock; unmuting reverses. */
+/* The button is the runner's cell. Its barred door stands half open with him in
+   the gap; muting slides it across and a padlock snaps on, unmuting slides it back. */
 .quiet-toggle { z-index: 2; }
 .quiet-toggle:hover { color: var(--text); }
-.quiet-toggle svg { width: 35px; height: 29px; overflow: visible; transition: transform .26s var(--ease-in-out); }
-html.quiet .quiet-toggle svg { transform: translateX(-5.5px) scale(1.12); }
-.quiet-toggle :is(.cell, .bars, .lock) { stroke: var(--accent); }
-.quiet-toggle .bars {
-  vector-effect: non-scaling-stroke; transform-origin: 14px 15px;
-  transform: skewY(-9deg) scaleX(-.62); transition: transform .4s var(--ease-out) .12s;
-}
-.quiet-toggle .talk { transition: opacity .2s .3s; }
-.quiet-toggle .lock rect { fill: var(--accent); stroke: var(--glass-tint, var(--surface)); }
-.quiet-toggle .shackle { transform-origin: 32px 16px; transform: translateY(-1px) rotate(24deg); transition: transform .16s var(--ease-out); }
-html.quiet .quiet-toggle .bars { transform: none; transition: transform .26s cubic-bezier(.5, 0, .9, .5); }
-html.quiet .quiet-toggle .talk { opacity: 0; transition-delay: 0s; }
-html.quiet .quiet-toggle .shackle { transform: none; transition: transform .14s cubic-bezier(.5, 0, .9, .5) .34s; }
+.quiet-toggle svg { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.quiet-toggle .gate, .quiet-toggle .lock { stroke: var(--accent); }
+.quiet-toggle .bar { transform: translateX(calc(var(--open) + var(--nudge, 0px))); transition: transform .4s var(--ease-out) .08s; }
+.quiet-toggle .bar:nth-child(2) { --open: -3px; }
+.quiet-toggle .bar:nth-child(3) { --open: -5px; }
+.quiet-toggle .bar:nth-child(4) { --open: -14px; }
+.quiet-toggle .bar:nth-child(5) { --open: -16px; }
+.quiet-toggle .inmate { transform: translateX(7.5px); transition: transform .4s var(--ease-out) .08s; }
+.quiet-toggle .lock { transform-origin: 36px 27px; opacity: 0; transform: scale(.5); transition: opacity .1s, transform .15s var(--ease-out); }
+.quiet-toggle .lock rect { fill: var(--accent); stroke: var(--accent-soft); stroke-width: 1.5; }
+@media (hover: hover) { html:not(.quiet) .quiet-toggle:hover .bar { --nudge: 1.5px; transition: transform .25s var(--ease-out); } }
+html.quiet .quiet-toggle :is(.bar, .inmate) { transform: none; transition: transform .26s cubic-bezier(.5, 0, .9, .5); }
+html.quiet .quiet-toggle .lock { opacity: 1; transform: none; transition: opacity .08s .34s, transform .28s cubic-bezier(.34, 1.6, .5, 1) .34s; }
 html.quiet .quiet-toggle { --glass-tint: var(--accent-soft); --glass-fill: 90%; }
 .quiet-toggle::after {                   /* says what it does, straight away */
   content: attr(data-tip); position: absolute; top: calc(100% + 3px); left: 50%; padding: 3px 9px 4px; border-radius: 999px;
@@ -398,7 +398,7 @@ html:not(.js) .quiet-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle, .quiet-toggle, .quiet-toggle svg, html .quiet-toggle :is(.bars, .talk, .shackle), html.quiet .quiet-toggle :is(.bars, .talk, .shackle), .quiet-toggle::after { transition: none; }
+  .nav-links, .btn, .theme-toggle, .quiet-toggle, html .quiet-toggle:is(*, :hover) :is(.bar, .inmate, .lock), html.quiet .quiet-toggle :is(.bar, .inmate, .lock), .quiet-toggle::after { transition: none; }
 }
 
 /* Running: the page is a 5K. The header's bottom edge is the course, a
