@@ -160,7 +160,8 @@ sections.forEach((s) => s && spy.observe(s));
 
 // The runner talks. Each section gets one line per visit, said once you have
 // settled there (so jumping through the nav doesn't set off every line on the
-// way). He also notices very fast scrolling, either way, and answers when poked.
+// way). He also notices very fast scrolling, either way, gets
+// impatient if you stop for a while, and answers when poked.
 (() => {
   const race = document.querySelector(".race");
   const bubble = race?.querySelector(".says");
@@ -176,6 +177,13 @@ sections.forEach((s) => s && spy.observe(s));
     fast: "whoa. this is a 5K, not a sprint.",
   };
   const POKES = ["i'm working here.", "do i look like a button?", "careful. shin splints.", "the projects are clickable too, you know."];
+  const WAITING = [
+    "hurry up, i'd like to finish this race sometime today.",
+    "my legs are getting cold over here.",
+    "a snail just passed me. he waved.",
+    "still reading? i can wait. i guess.",
+    "scroll. please. i'm begging you.",
+  ];
   const works = document.querySelectorAll(".work");
   const stops = [["tether", works[0]], ["tempo", works[1]], ["patternly", works[2]],
     ...["experience", "about", "contact"].map((id) => [id, document.getElementById(id)])];
@@ -209,7 +217,7 @@ sections.forEach((s) => s && spy.observe(s));
   };
 
   const MIN_READ = 2200;
-  let showing = false, saidAt = 0, hide, settle;
+  let showing = false, nagging = false, saidAt = 0, hide, settle;
   const say = (line) => {
     text.textContent = line;
     fit();
@@ -218,11 +226,13 @@ sections.forEach((s) => s && spy.observe(s));
     showing = true;
     saidAt = performance.now();
     clearTimeout(hide);
-    hide = setTimeout(() => {
-      bubble.classList.remove("on");
-      showing = false;
-      queue(600);                                     // something may have come up meanwhile
-    }, 2000 + line.length * 40);
+    hide = setTimeout(close, 2000 + line.length * 40);
+  };
+  const close = () => {
+    clearTimeout(hide);
+    bubble.classList.remove("on");
+    showing = nagging = false;
+    queue(600);                                       // something may have come up meanwhile
   };
 
   // The line that fits where the page is now, or null if it was already said.
@@ -247,6 +257,25 @@ sections.forEach((s) => s && spy.observe(s));
     }, ms);
   };
 
+  // Standing still: after a while he gets impatient, then keeps going through
+  // his complaints until you scroll. Not at the finish; the race is over there.
+  const PATIENCE = 20000, REPEAT = 12000;
+  let bored, gripe = 0;
+  const wait = (ms) => {
+    clearTimeout(bored);
+    bored = setTimeout(() => {
+      if (race.classList.contains("done")) return;
+      if (showing || document.hidden || document.documentElement.classList.contains("intro") ||
+          document.querySelector(".nav-links.open")) return wait(3000);
+      say(WAITING[gripe++ % WAITING.length]);
+      nagging = true;
+      wait(REPEAT);
+    }, ms);
+  };
+  wait(PATIENCE);
+  // Coming back to the tab starts the wait over.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wait(PATIENCE); });
+
   // Speed check: distance covered in the last 600ms, in one direction. Nav
   // links glide down quickly on their own, so they don't count as sprinting.
   let lastY = scrollY, trail = [], linkAt = -1e4, lastKey = null;
@@ -255,6 +284,7 @@ sections.forEach((s) => s && spy.observe(s));
   addEventListener("scroll", () => {
     const dy = scrollY - lastY, now = performance.now();
     lastY = scrollY;
+    if (dy) { wait(PATIENCE); if (nagging) close(); }
     if (trail.length && trail[0][1] * dy < 0) trail = [];
     if (dy) trail.push([now, dy]);
     trail = trail.filter(([t]) => now - t < 600);
@@ -273,6 +303,8 @@ sections.forEach((s) => s && spy.observe(s));
   race.querySelector(".poke").addEventListener("click", () => {
     const line = POKES[poke++ % POKES.length];
     say(line);
+    nagging = false;
+    wait(PATIENCE);
     race.querySelector('[role="status"]').textContent = line;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       race.querySelector(".runner").animate(
