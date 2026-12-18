@@ -346,7 +346,7 @@ sections.forEach((s) => s && spy.observe(s));
   const sync = () => {
     root.classList.toggle("quiet", quiet);
     btn.setAttribute("aria-pressed", quiet);
-    btn.title = quiet ? "Unmute the runner" : "Mute the runner";
+    btn.dataset.tip = quiet ? "unmute runner" : "mute runner";
     pokeBtn.setAttribute("aria-label", quiet ? "Poke the snail" : "Poke the runner");
   };
   sync();
@@ -516,7 +516,7 @@ sections.forEach((s) => s && spy.observe(s));
     quiet = !quiet;
     sync();
     try { quiet ? localStorage.setItem("quiet", "1") : localStorage.removeItem("quiet"); } catch (e) {}
-    if (quiet && !still.matches) btn.querySelector("svg").animate(        // the door slams, then the lock lands
+    if (quiet && !still.matches) btn.querySelector("svg").animate(        // the door slams, then the lock snaps
       [0, 1.6, -1, 0, 0, 1].map((n, i) => ({ translate: i < 4 ? `${n}px 0` : `0 ${n}px`, offset: [0, .15, .35, .5, .7, .85][i] })).concat({ translate: "0 0" }),
       { duration: 420, delay: 230 });
     swap();
