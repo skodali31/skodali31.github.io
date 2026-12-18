@@ -124,15 +124,19 @@ p { margin: 0; text-wrap: pretty; }
   :root:not([data-theme="light"]) .theme-toggle .sun { display: none; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: block; }
 }
-/* The runner mid-sentence; muted, his bubble empties and gets struck out. */
-.quiet-toggle svg { width: 28px; height: 28px; }
-.quiet-toggle .bub { fill: var(--accent); stroke: var(--accent); transition: fill .25s var(--ease-out), fill-opacity .25s var(--ease-out); }
-.quiet-toggle .talk { stroke: var(--on-accent); transition: opacity .2s var(--ease-out); }
-.quiet-toggle .hush { stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .35s var(--ease-out); }
-html.quiet .quiet-toggle .bub { fill-opacity: 0; }
-html.quiet .quiet-toggle .talk { opacity: 0; }
-html.quiet .quiet-toggle .hush { stroke-dashoffset: 0; }
-html.quiet .quiet-toggle { color: var(--accent); --glass-tint: var(--accent-soft); --glass-fill: 90%; }
+/* The runner in a cell. Door open, he talks; muted, the bars swing across and
+   the padlock drops on. Unlocking runs in the other order. */
+.quiet-toggle svg { width: 30px; height: 30px; overflow: visible; }
+.quiet-toggle :is(.cell, .bars, .lock) { stroke: var(--accent); }
+.quiet-toggle .bars { vector-effect: non-scaling-stroke; }
+.quiet-toggle .bars { transform-origin: 3px 15px; transform: scaleX(.3); transition: transform .34s var(--ease-out) .12s; }
+.quiet-toggle .talk { transition: opacity .2s .3s; }
+.quiet-toggle .lock rect { fill: var(--accent); stroke: var(--glass-tint, var(--surface)); }
+.quiet-toggle .lock { transform-origin: 23px 18px; opacity: 0; transform: translateY(-9px) rotate(-14deg); transition: opacity .12s, transform .2s var(--ease-out); }
+html.quiet .quiet-toggle .bars { transform: none; transition: transform .24s cubic-bezier(.5, 0, .9, .5); }
+html.quiet .quiet-toggle .talk { opacity: 0; transition-delay: 0s; }
+html.quiet .quiet-toggle .lock { opacity: 1; transform: none; transition: opacity .1s .26s, transform .22s cubic-bezier(.5, 0, .9, .5) .26s; }
+html.quiet .quiet-toggle { --glass-tint: var(--accent-soft); --glass-fill: 90%; }
 html:not(.js) .quiet-toggle { display: none; }
 .menu-toggle { display: none; padding: 0 18px; font-weight: 500; }
 @media (max-width: 380px) {
@@ -382,7 +386,7 @@ html:not(.js) .quiet-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle, .quiet-toggle, .quiet-toggle :is(.bub, .talk, .hush) { transition: none; }
+  .nav-links, .btn, .theme-toggle, .quiet-toggle, html .quiet-toggle :is(.bars, .talk, .lock), html.quiet .quiet-toggle :is(.bars, .talk, .lock) { transition: none; }
 }
 
 /* Running: the page is a 5K. The header's bottom edge is the course, a

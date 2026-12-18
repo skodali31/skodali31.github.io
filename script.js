@@ -516,6 +516,9 @@ sections.forEach((s) => s && spy.observe(s));
     quiet = !quiet;
     sync();
     try { quiet ? localStorage.setItem("quiet", "1") : localStorage.removeItem("quiet"); } catch (e) {}
+    if (quiet && !still.matches) btn.querySelector("svg").animate(        // the door slams, then the lock lands
+      [0, 1.6, -1, 0, 0, 1].map((n, i) => ({ translate: i < 4 ? `${n}px 0` : `0 ${n}px`, offset: [0, .15, .35, .5, .7, .85][i] })).concat({ translate: "0 0" }),
+      { duration: 420, delay: 230 });
     swap();
     if (quiet) { clearTimeout(bored); clearTimeout(settle); return; }
     warnedAt = performance.now();
