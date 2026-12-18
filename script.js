@@ -174,9 +174,9 @@ sections.forEach((s) => s && spy.observe(s));
     about: "catching my breath. read slowly.",
     finish: "new PR. please don't check the time.",
     back: "wait, we already ran this part.",
-    fast: "whoa. this is a 5K, not a sprint.",
   };
   const POKES = ["i'm working here.", "do i look like a button?", "careful. shin splints.", "the projects are clickable too, you know."];
+  const FAST = ["whoa. this is a 5K, not a sprint.", "slow down, i can't hold this pace.", "i have a cramp. this is your fault."];
   const WAITING = [
     "hurry up, i'd like to finish this race sometime today.",
     "my legs are getting cold over here.",
@@ -280,6 +280,7 @@ sections.forEach((s) => s && spy.observe(s));
   // links glide down quickly on their own, so they don't count as sprinting.
   let lastY = scrollY, trail = [], linkAt = -1e4, lastKey = null;
   document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')) linkAt = performance.now(); });
+  let sprints = 0, sprintAt = -1e4;                   // repeats, but not more than every 8s
   const react = (key) => { if (!said.has(key)) { trail = []; remember(key); say(LINES[key]); } };
   addEventListener("scroll", () => {
     const dy = scrollY - lastY, now = performance.now();
@@ -292,7 +293,10 @@ sections.forEach((s) => s && spy.observe(s));
     const run = trail.reduce((sum, [, d]) => sum + d, 0);
     if (trail.length > 3 && !document.documentElement.classList.contains("intro")) {   // more than one jump, so a real scroll
       if (run < -1200) react("back");
-      else if (run > 1800 && now - linkAt > 2000) react("fast");
+      else if (run > 1500 && now - linkAt > 2000 && now - sprintAt > 8000) {
+        sprintAt = now; trail = [];
+        say(FAST[sprints++ % FAST.length]);
+      }
     }
     const key = due();
     if (key !== lastKey) { lastKey = key; clearTimeout(settle); if (key) queue(400); }
