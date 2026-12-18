@@ -259,7 +259,7 @@ sections.forEach((s) => s && spy.observe(s));
 
   // Standing still: after a while he gets impatient, then keeps going through
   // his complaints until you scroll. Not at the finish; the race is over there.
-  const PATIENCE = 20000, REPEAT = 12000;
+  const PATIENCE = 30000, REPEAT = 12000;
   let bored, gripe = 0;
   const wait = (ms) => {
     clearTimeout(bored);
