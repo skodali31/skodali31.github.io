@@ -126,7 +126,7 @@ sections.forEach((s) => s && spy.observe(s));
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
   const update = (moving) => {
-    const max = document.documentElement.scrollHeight - innerHeight;
+    const max = document.documentElement.scrollHeight - innerHeight - 120;   // finish just before the very bottom
     const pct = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
     const w = race.clientWidth;
     const x = Math.min(w - 24, Math.max(8, pct * w));
