@@ -773,6 +773,8 @@ sections.forEach((s) => s && spy.observe(s));
   const squares = cells.filter((el) => el.dataset.leap);
   const piece = document.createElement("span");
   piece.className = "pc"; cells[MID * N + MID].appendChild(piece);
+  // The letter it goes by in the code; the arcade theme draws the real chessmen.
+  const stand = (letter) => { piece.textContent = piece.dataset.piece = letter; };
 
   const leap = (a, b) => [[a, b], [b, a], [-a, b], [-b, a], [a, -b], [b, -a], [-a, -b], [-b, -a]];
   const ok = (c, r) => c >= 0 && c < N && r >= 0 && r < N;
@@ -804,7 +806,7 @@ sections.forEach((s) => s && spy.observe(s));
   };
   const clear = () => squares.forEach((el) => { el.style.setProperty("--d", "0ms"); el.classList.remove("on"); });
 
-  piece.textContent = scenes[0].letter;
+  stand(scenes[0].letter);
   show(scenes[0], false);
 
   // ---- The visitor's piece ----
@@ -870,7 +872,7 @@ draw by fifty-moves
     const who = mine.length ? christen() : { name: "nobody", letter: "?" };
     demo.classList.remove("typing", "swap");
     nameEl.textContent = who.name;
-    letterEl.textContent = piece.textContent = who.letter;
+    letterEl.textContent = who.letter; stand(who.letter);
     l2.innerHTML = mine.length ? mine.map((m) => line("leap", ` (${m})`)).join("\n") : line("", "");
     light((c, r, el) => mine.includes(el.dataset.leap), true);
     sub.textContent = mine.length ? `from ${["one line", "2 lines", "3 lines"][mine.length - 1]} of Tempo` : "for now";
@@ -940,7 +942,7 @@ draw by fifty-moves
       await erase((t) => setRule(t.slice(0, cur.rule[0].length), t.slice(cur.rule[0].length)), ruleText, 26);
       await erase((t) => (nameEl.textContent = t), cur.name, 30);
       demo.classList.add("swap");
-      letterEl.textContent = next.letter; piece.textContent = next.letter;
+      letterEl.textContent = next.letter; stand(next.letter);
       await type((t) => (nameEl.textContent = t), next.name, 62);
       demo.classList.remove("swap");
       const full = next.rule.join("");
@@ -966,7 +968,7 @@ draw by fifty-moves
     demo.classList.remove("mine");
     hint.hidden = false; play.hidden = true;
     nameEl.textContent = scenes[0].name;
-    letterEl.textContent = piece.textContent = scenes[0].letter;
+    letterEl.textContent = scenes[0].letter; stand(scenes[0].letter);
     setRule(...scenes[0].rule);
     show(scenes[0], true);
     if (!still) loop();
