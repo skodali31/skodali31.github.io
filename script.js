@@ -639,20 +639,33 @@ sections.forEach((s) => s && spy.observe(s));
     nagging = false;
     wait(PATIENCE);
   };
+  // Only when this button is what the mouse is heading for: it has to be closer
+  // than its neighbours, and the mouse has to linger instead of passing by.
+  const neighbours = document.querySelectorAll(".theme-toggle, .arcade-toggle, .menu-toggle");
+  const gap = (el, e) => {                              // from the pointer to the edge of a control
+    const r = el.getBoundingClientRect();
+    if (!r.width) return Infinity;
+    return Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+  };
+  let lingering = 0;
+  const passBy = () => { clearTimeout(lingering); lingering = 0; };
   document.addEventListener("pointermove", (e) => {
-    if (quiet || e.pointerType !== "mouse") return;
-    const r = btn.getBoundingClientRect();
-    const d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
-    const other = e.target.closest?.("a, button");      // on its way to a different control
-    if (!near && d < 75 && (!other || other === btn)) {
+    if (e.pointerType !== "mouse") return;
+    const d = gap(btn, e);
+    if (d > 110) near = false;
+    const other = e.target.closest?.("a, button");
+    if (quiet || near || d > 50 || (other && other !== btn) || [...neighbours].some((n) => gap(n, e) <= d)) return passBy();
+    lingering ||= setTimeout(() => {
+      lingering = 0;
       near = true;
       if (performance.now() - warnedAt > 4000) plead(NEAR[nearN++ % NEAR.length]);
-    } else if (near && d > 130) near = false;
+    }, 320);
   }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", passBy);
   // Right on the button: let the first line land, then beg.
   const beg = () => {
     clearTimeout(pleading);
-    pleading = setTimeout(() => plead(HOVER[hoverN++ % HOVER.length]), Math.max(0, 1500 - (performance.now() - warnedAt)));
+    pleading = setTimeout(() => plead(HOVER[hoverN++ % HOVER.length]), Math.max(320, 1500 - (performance.now() - warnedAt)));
   };
   btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") beg(); });
   btn.addEventListener("pointerleave", () => clearTimeout(pleading));
@@ -660,6 +673,7 @@ sections.forEach((s) => s && spy.observe(s));
   btn.addEventListener("blur", () => clearTimeout(pleading));
   btn.addEventListener("click", () => {
     clearTimeout(pleading);
+    passBy();
     if (showing) close();
     quiet = !quiet;
     sync();
