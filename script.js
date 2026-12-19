@@ -126,7 +126,8 @@ themeToggle.addEventListener("click", () => {
 (() => {
   const race = document.querySelector(".race");
   if (!race) return;
-  const INK = { r: "#ff5470", h: "#7a4a2b", s: "#ffc999", k: "#0c0a20", b: "#4db5ff", y: "#ffd23f", d: "#2c6fb5", w: "#fff6e0", g: "#4dffb0", o: "#c8324e" };
+  const INK = { r: "#ff5470", h: "#7a4a2b", s: "#ffc999", k: "#0c0a20", b: "#4db5ff", y: "#ffd23f", d: "#2c6fb5", w: "#fff6e0", g: "#4dffb0", o: "#c8324e",
+    l: "#8fd0ff", n: "#17143a" };
   const NS = "http://www.w3.org/2000/svg", PX = 2;
   const draw = (parent, rows, x0, y0) => {
     const g = document.createElementNS(NS, "g"), d = {};
@@ -168,6 +169,32 @@ themeToggle.addEventListener("click", () => {
     Object.entries(frames).forEach(([k, g]) => (g.style.visibility = k === name ? "" : "hidden"));
   };
   race.sprite(0, 0);
+
+  // His mute button, redrawn to match: same parts, same class names, so the
+  // bars drop and the lock snaps on exactly as they do in the other themes.
+  const icon = document.createElementNS(NS, "svg");
+  icon.setAttribute("viewBox", "0 0 44 44");
+  icon.setAttribute("class", "bit");
+  icon.setAttribute("aria-hidden", "true");
+  const part = (name, rows, x = 0, y = 0) => {
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", name);
+    draw(g, rows, x, y);
+    icon.append(g);
+  };
+  const BARS = "ld...ld...ld...ld...ld", RAIL = "l".repeat(22), RAIL2 = "d".repeat(22);
+  const CELL = [RAIL, RAIL2, ...Array(18).fill(BARS), RAIL, RAIL2];
+  part("wall", CELL);
+  // a dark edge around him, so he stands clear of the bars behind
+  const him = ["", ...[...HEAD, ...BODY.stand].map((r) => "." + r)], solid = (x, y) => /[a-z]/.test(him[y]?.[x] || "");
+  const edge = Array.from({ length: 16 }, (_, y) => Array.from({ length: 14 }, (_, x) =>
+    [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => solid(x + i, y + j))) ? "n" : ".").join(""));
+  part("inmate", edge, 10, 14);
+  draw(icon.lastChild, him, 10, 14);
+  part("chat", [".nnnnnnnnn", "nnwwwwwwwn", "nwwwwwwwww", "nwwkwkwkww", "nwwwwwwwww", "nnwwwwwwwn", ".nwwnnnnn.", ".nwnn.....", ".nnn......"], 24, 0);
+  part("gate", CELL);
+  part("lock", ["..nnnnn..", ".nnyyynn.", ".nynnnyn.", "nnynnnynn", "nyyyyyyyn", "nyyykyyyn", "nyyykyyyn", "nyyyyyyyn", "nnnnnnnnn"], 25, 24);
+  document.querySelector(".quiet-toggle")?.append(icon);
 
   draw(race.querySelector(".slug"), ["", "", "", "...........w.w.", "...........g.g.", "...........ggg.", "...........gkgg", "..........ggggg", ".........ggggg.", ".gggggggggggg..", "ggggggggggggg.."], -15, -20);
   draw(race.querySelector(".house"), ["", "....ooooo......", "...orrrrro.....", "..orryyyrro....", "..oryrrryro....", "..oryryyrro....", "..oryrrrrro....", "...oyyyyro.....", "....ooooo......"], -15, -20);

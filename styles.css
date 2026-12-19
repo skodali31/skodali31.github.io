@@ -142,6 +142,7 @@ html .arcade-toggle { display: none; z-index: 2; }
 .quiet-toggle { z-index: 2; }
 .quiet-toggle:hover { color: var(--text); }
 .quiet-toggle svg { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.quiet-toggle .bit { display: none; }  /* the arcade version, drawn in script.js */
 .quiet-toggle :is(.wall, .gate, .lock) { stroke: var(--accent); }
 .quiet-toggle .wall { opacity: .5; transition: opacity .2s .25s; }
 .quiet-toggle .inmate { transform: translate(-5px, 1px); transition: transform .3s var(--ease-out) .2s; }

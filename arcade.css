@@ -56,7 +56,16 @@ html:root.arcade {
   & .arcade-toggle { background: var(--accent); color: var(--on-accent); }
   & .arcade-toggle .ball { fill: var(--red); }
   & .arcade-toggle .shine { fill: var(--cream); }
-  & .quiet-toggle { --accent: #4db5ff; }
+  & .quiet-toggle { --accent: #4db5ff; overflow: visible; }
+  & .quiet-toggle > svg { display: none; }
+  & .quiet-toggle > .bit { display: block; shape-rendering: crispEdges; }
+  & .quiet-toggle .bit g { stroke: none; }
+  & .quiet-toggle .bit .wall { opacity: .34; }
+  & .quiet-toggle .bit .inmate { transform: translate(-6px, 0); transition: transform .2s steps(3) .2s; }
+  &.jailed .quiet-toggle .bit .wall { opacity: 0; }
+  &.jailed .quiet-toggle .bit .inmate { transform: translate(-2px, 0); transition: transform .14s steps(2); }
+  & .quiet-toggle .bit .gate { transform: translateY(-46px); transition: transform .4s steps(8) .08s; }
+  &.jailed .quiet-toggle .bit .gate { transform: none; transition: transform .28s steps(7); }
   & :is(.quiet-toggle, .arcade-toggle)::after { background: var(--cream); color: var(--bg); font: 400 1.1rem/1.1 var(--sans); top: calc(100% + 6px); }
 
   /* ---- The 5K: a brick course with a coin at every kilometre ---- */
@@ -252,6 +261,7 @@ html:root.arcade {
   }
   @media (prefers-reduced-motion: reduce) {
     & :is(.km, .km.passed, .dot), & .contact-card::before { animation: none; }
+    & .quiet-toggle .bit g { transition: none !important; }
   }
 }
 html.pixel-switch::view-transition { background: #ffd23f; }   /* the rim of the pixel spread */
