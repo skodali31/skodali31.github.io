@@ -108,15 +108,15 @@ p { margin: 0; text-wrap: pretty; }
 .nav-links a:hover { color: var(--text); background: var(--accent-soft); }
 .nav-links a.active { color: var(--accent); background: var(--accent-soft); }
 
-.theme-toggle, .quiet-toggle, .menu-toggle {
+.theme-toggle, .quiet-toggle, .arcade-toggle, .menu-toggle {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
   height: 44px; border-radius: 999px; cursor: pointer; font: inherit; font-size: .95rem;
   transition: border-color .15s, color .15s, transform .15s var(--ease-out);
 }
-.theme-toggle, .quiet-toggle { width: 44px; flex: none; padding: 0; display: grid; place-items: center; }
+.theme-toggle, .quiet-toggle, .arcade-toggle { width: 44px; flex: none; padding: 0; display: grid; place-items: center; }
 .theme-toggle svg, .quiet-toggle svg { width: 18px; height: 18px; }
-.theme-toggle:hover, .quiet-toggle:hover, .menu-toggle:hover { border-color: var(--accent); color: var(--accent); }
-.theme-toggle:active, .quiet-toggle:active, .menu-toggle:active { transform: scale(.94); }
+.theme-toggle:hover, .quiet-toggle:hover, .arcade-toggle:hover, .menu-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle:active, .quiet-toggle:active, .arcade-toggle:active, .menu-toggle:active { transform: scale(.94); }
 .theme-toggle .moon { display: none; }
 :root[data-theme="dark"] .theme-toggle .sun { display: none; }
 :root[data-theme="dark"] .theme-toggle .moon { display: block; }
@@ -124,6 +124,18 @@ p { margin: 0; text-wrap: pretty; }
   :root:not([data-theme="light"]) .theme-toggle .sun { display: none; }
   :root:not([data-theme="light"]) .theme-toggle .moon { display: block; }
 }
+/* The joystick switches the arcade theme (arcade.css) on and off. Browsers too
+   old for nested CSS cannot show that theme, so they do not get the button. */
+html .arcade-toggle { display: none; z-index: 2; }
+@supports selector(&) { html.js .arcade-toggle { display: grid; } }
+.arcade-toggle svg { width: 24px; height: 22px; fill: currentColor; overflow: visible; }
+.arcade-toggle:hover { color: var(--text); }
+.arcade-toggle .ball { fill: var(--accent); }
+.arcade-toggle .shine { fill: var(--surface); }
+.arcade-toggle .stick { transform-origin: 6px 8px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .arcade-toggle:hover .stick { animation: waggle .6s steps(1) 2; } }
+@keyframes waggle { 0%, 50% { transform: none; } 25% { transform: rotate(-22deg); } 75% { transform: rotate(22deg); } }
+.px { display: none; }                   /* the 8-bit runner and snail wait here */
 /* The button: the runner chatting away in front of an empty cell. Muting drops
    the bars in front of him, his bubble goes, and a padlock snaps on. The icon
    follows .jailed, which flips on the click; .quiet (runner or snail) comes later. */
@@ -145,20 +157,22 @@ html.jailed .quiet-toggle .chat { transform: scale(0); transition: transform .14
 html.jailed .quiet-toggle .gate { transform: none; transition: transform .3s cubic-bezier(.5, 0, .9, .5); }
 html.jailed .quiet-toggle .lock { opacity: 1; transform: none; transition: opacity .08s .38s, transform .28s cubic-bezier(.34, 1.6, .5, 1) .38s; }
 html.jailed .quiet-toggle { --glass-tint: var(--accent-soft); --glass-fill: 90%; }
-.quiet-toggle::after {                   /* says what it does, straight away */
+:is(.quiet-toggle, .arcade-toggle)::after {                   /* says what it does, straight away */
   content: attr(data-tip); position: absolute; top: calc(100% + 3px); left: 50%; padding: 3px 9px 4px; border-radius: 999px;
   background: var(--text); color: var(--bg); font: 600 .72rem/1.2 var(--sans); white-space: nowrap; pointer-events: none;
   opacity: 0; transform: translate(-50%, -3px); transition: opacity .15s, transform .2s var(--ease-out);
 }
-.quiet-toggle:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
-@media (hover: hover) { .quiet-toggle:hover::after { opacity: 1; transform: translate(-50%, 0); } }
+:is(.quiet-toggle, .arcade-toggle):focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: hover) { :is(.quiet-toggle, .arcade-toggle):hover::after { opacity: 1; transform: translate(-50%, 0); } }
 html:not(.js) .quiet-toggle { display: none; }
 .menu-toggle { display: none; padding: 0 18px; font-weight: 500; }
-@media (max-width: 380px) {
-  .nav-inner { gap: 6px; }
-  .menu-toggle { padding: 0 11px; }
+@media (max-width: 440px) {               /* four buttons: the menu becomes three lines */
+  .nav-inner { gap: 8px; }
   .logo { font-size: 1.15rem; }
+  html .menu-toggle { width: 44px; padding: 0; font-size: 0; }
+  .menu-toggle::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 12px; background: linear-gradient(currentColor 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 100% / 100% 2px no-repeat; }
 }
+@media (max-width: 350px) { .nav-inner { gap: 4px; } .nav .container { padding-inline: 12px; } .logo { font-size: 1rem; } }
 
 @media (max-width: 720px) {
   .menu-toggle { display: inline-block; }
@@ -401,7 +415,7 @@ html:not(.js) .quiet-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-text > *, .js .now, .dot::after { animation: none; }
-  .nav-links, .btn, .theme-toggle, .quiet-toggle, html:is(*, .jailed) .quiet-toggle:is(*, :hover) :is(.wall, .inmate, .chat, .gate, .lock), .quiet-toggle::after { transition: none; }
+  .nav-links, .btn, .theme-toggle, .quiet-toggle, .arcade-toggle, html:is(*, .jailed) .quiet-toggle:is(*, :hover) :is(.wall, .inmate, .chat, .gate, .lock), .quiet-toggle::after { transition: none; }
 }
 
 /* Running: the page is a 5K. The header's bottom edge is the course, a
@@ -697,7 +711,7 @@ html.intro-done .hero h1 { animation: none; }
 .skills.glass { --glass-tint: var(--sage); }
 .btn-soft.glass { --glass-tint: var(--accent-soft); --glass-fill: 70%; box-shadow: inset 0 1px 1px var(--rim-hi); }
 .nav-links.glass { padding: 5px; border-radius: 999px; box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
-.theme-toggle.glass, .quiet-toggle.glass, .menu-toggle.glass { box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
+.theme-toggle.glass, .quiet-toggle.glass, .arcade-toggle.glass, .menu-toggle.glass { box-shadow: inset 0 1px 1px var(--rim-hi), 0 6px 20px -10px rgba(40, 30, 20, .2); }
 .nav { background: color-mix(in srgb, var(--bg) 55%, transparent); }
 @media (max-width: 720px) {
   .nav-links.glass { position: absolute; z-index: 5; border-radius: 18px; padding: 8px; background: var(--surface); box-shadow: inset 0 1px 1px var(--rim-hi), var(--shadow); }

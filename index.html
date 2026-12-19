@@ -26,20 +26,23 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="arcade.css?v=1" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
     try {
       const t = localStorage.getItem("theme");
       if (t) document.documentElement.dataset.theme = t;
+      if (localStorage.getItem("arcade")) document.documentElement.classList.add("arcade");
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
     // Entry animation: first visit per session only, never with a deep link
-    // or reduced motion. Fail-safe removes it if script.js never runs.
+    // or reduced motion, and not in the arcade. Fail-safe removes it if script.js never runs.
     try {
       if (!sessionStorage.getItem("introSeen") && !location.hash &&
+          !document.documentElement.classList.contains("arcade") &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("intro");
         if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -76,6 +79,9 @@
           <li><a href="#contact">Contact</a></li>
         </ul>
       </nav>
+      <button class="arcade-toggle glass" type="button" aria-label="Arcade theme" aria-pressed="false" data-tip="arcade theme">
+        <svg viewBox="0 0 12 11" shape-rendering="crispEdges" aria-hidden="true"><g class="stick"><path class="ball" d="M4 0h4v1H4zM3 1h1v1H3zM5 1h4v1H5zM3 2h6v1H3zM4 3h4v1H4z"/><path class="shine" d="M4 1h1v1H4z"/><path d="M5 4h2v1H5zM5 5h2v1H5zM5 6h2v1H5z"/></g><path d="M2 7h8v1H2zM1 8h7v1H1zM10 8h1v1H10zM1 9h7v1H1zM10 9h1v1H10zM1 10h10v1H1z"/><path class="ball" d="M8 8h2v1H8zM8 9h2v1H8z"/></svg>
+      </button>
       <button class="quiet-toggle glass" type="button" aria-label="Mute the runner" aria-pressed="false" data-tip="mute runner">
         <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="free" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="44"><path d="M0 0h44v44H0z" fill="#fff" stroke="none"/><g stroke="#000" fill="#000"><g transform="translate(-5 1)" stroke-width="6.5"><path fill="none" d="M22 24.4V30M22 30l-3 6.5M22 30l3 6.5M17.6 28.2l4.4-3.4 4.4 3.4"/><circle cx="22" cy="19" r="3.4"/></g><path stroke-width="3" d="M26.5 6.5h9a2.8 2.8 0 0 1 2.8 2.8v3.4a2.8 2.8 0 0 1-2.8 2.8h-6l-3.2 2.8v-2.8a2.8 2.8 0 0 1-2.6-2.8V9.3a2.8 2.8 0 0 1 2.8-2.8z"/></g></mask><path class="wall" mask="url(#free)" stroke-width="1.9" d="M0 8h44M0 38h44M5.5 8v30M11 8v30M16.5 8v30M22 8v30M27.5 8v30M33 8v30M38.5 8v30"/><g class="inmate"><circle cx="22" cy="19" r="3.4" fill="currentColor" stroke="none"/><path d="M22 24.4V30M22 30l-3 6.5M22 30l3 6.5M17.6 28.2l4.4-3.4 4.4 3.4"/></g><g class="chat" stroke="none"><path d="M26.5 6.5h9a2.8 2.8 0 0 1 2.8 2.8v3.4a2.8 2.8 0 0 1-2.8 2.8h-6l-3.2 2.8v-2.8a2.8 2.8 0 0 1-2.6-2.8V9.3a2.8 2.8 0 0 1 2.8-2.8z"/><path class="dots" stroke-width="2" d="M27.6 11h.01M31.2 11h.01M34.8 11h.01"/></g><path class="gate" stroke-width="1.9" d="M0 8h44M0 38h44M5.5 8v30M11 8v30M16.5 8v30M22 8v30M27.5 8v30M33 8v30M38.5 8v30"/><g class="lock"><path stroke-width="1.8" d="M32.4 26v-2.4a2.6 2.6 0 0 1 5.2 0V26"/><rect x="30.7" y="25.6" width="8.6" height="7.4" rx="1.6"/></g></svg>
       </button>
@@ -290,6 +296,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=44"></script>
+  <script src="script.js?v=45"></script>
 </body>
 </html>

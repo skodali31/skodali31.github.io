@@ -1,34 +1,177 @@
 // Footer year
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Theme toggle (remembers choice). Where View Transitions are supported,
-// the new theme spreads out in a circle from the button; otherwise, and
-// with reduced motion, it switches instantly.
+// Themes. Light or dark, plus the arcade look, which sits on top of either and
+// is off unless the joystick turned it on; all of it is remembered. Where View
+// Transitions are supported the new theme spreads out in a circle from the
+// button; otherwise, and with reduced motion, it switches instantly.
 const root = document.documentElement;
 const themeToggle = document.querySelector(".theme-toggle");
-themeToggle.addEventListener("click", () => {
-  const isDark =
-    root.dataset.theme === "dark" ||
-    (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  const next = isDark ? "light" : "dark";
-  const apply = () => {
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) {}
+const arcadeToggle = document.querySelector(".arcade-toggle");
+const inArcade = () => root.classList.contains("arcade");
+
+// Into the arcade the same circle spreads in big pixels with a ragged rim. Each
+// block of the screen gets a time, by distance from the button plus a little
+// luck: first the old page lets go of it (the marquee yellow behind shows
+// through), a moment later the new page fills it.
+const pixelSpread = (x, y, radius) => {
+  const size = Math.ceil(Math.max(innerWidth, innerHeight) / 36), STEPS = 30, RAGGED = .16, RIM = .07;
+  const x0 = (x % size) - size * 1.5, y0 = (y % size) - size * 3.5;      // a block centred on the button
+  const rows = [];
+  for (let cy = y0; cy < innerHeight + size * 3; cy += size) {
+    const row = [];
+    for (let cx = x0; cx < innerWidth + size; cx += size)
+      row.push(Math.hypot(cx + size / 2 - x, cy + size / 2 - y) / radius + Math.random() * RAGGED);
+    rows.push(row);
+  }
+  const blocks = (keep) => {                            // runs of neighbours become one rectangle
+    let d = "";
+    rows.forEach((row, r) => {
+      for (let i = 0; i < row.length; i++) {
+        const from = i;
+        while (i < row.length && keep(row[i])) i++;
+        if (i > from) d += `M${x0 + from * size} ${y0 + r * size}h${(i - from) * size + .5}v${size + .5}h${(from - i) * size - .5}z`;
+      }
+    });
+    return `path("${d || "M0 0z"}")`;
   };
+  const last = 1 + RAGGED + RIM, now = [], old = [];
+  for (let k = 0; k <= STEPS; k++) {
+    const t = (k / STEPS) ** 1.25 * last;
+    now.push(blocks((c) => c <= t - RIM));
+    old.push(blocks((c) => c > t));
+  }
+  const play = (clipPath, layer) => root.animate({ clipPath }, { duration: 950, fill: "both", pseudoElement: `::view-transition-${layer}(root)` });
+  play(now, "new"); play(old, "old");
+};
+
+const switchTheme = (from, apply, pixels = false) => {
   if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
-  const r = themeToggle.getBoundingClientRect();
+  const r = from.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.toggle("pixel-switch", pixels);
   root.classList.add("theme-switching");               // freeze colour transitions in the snapshot
   const t = document.startViewTransition(apply);
   t.ready.then(() => {
+    if (pixels) return pixelSpread(x, y, radius);
     root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 700, easing: "cubic-bezier(.77, 0, .175, 1)", pseudoElement: "::view-transition-new(root)" }
     );
   }).catch(() => {});
-  t.finished.finally(() => root.classList.remove("theme-switching"));
+  t.finished.finally(() => root.classList.remove("theme-switching", "pixel-switch"));
+};
+
+// The arcade type is a different size, so the page changes length. Hold on to
+// whatever the visitor is looking at and put it back under the header.
+const setArcade = (on) => {
+  const LINE = innerHeight * 0.35;
+  const top = scrollY < 40, end = scrollY > root.scrollHeight - innerHeight - 40;
+  const here = [...document.querySelectorAll(".hero, .work, .timeline > li, .about-grid, .contact-card, .results")]
+    .filter((el) => el.getBoundingClientRect().top <= LINE).pop();
+  const was = here?.getBoundingClientRect();
+  root.style.overflowAnchor = "none";                  // or the browser corrects for it a second time
+  root.classList.toggle("arcade", on);
+  try { on ? localStorage.setItem("arcade", "1") : localStorage.removeItem("arcade"); } catch (e) {}
+  labelThemes();
+  if (here && !top) {
+    const now = here.getBoundingClientRect();
+    const into = Math.min(1, (LINE - was.top) / was.height);
+    scrollTo({ top: end ? root.scrollHeight : scrollY + now.top + into * now.height - LINE, behavior: "instant" });
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => (root.style.overflowAnchor = "")));
+  dispatchEvent(new Event("restyle"));
+  dispatchEvent(new Event("resize"));                   // the course, the bubble and the rail measure again
+};
+const labelThemes = () => {
+  const on = inArcade();
+  arcadeToggle.setAttribute("aria-pressed", on);
+  arcadeToggle.dataset.tip = on ? "leave the arcade" : "arcade theme";
+  themeToggle.setAttribute("aria-label", on ? "Leave the arcade theme" : "Switch light or dark mode");
+};
+labelThemes();
+
+// The pixel typefaces are only fetched when someone heads for the joystick.
+let faces;
+const loadFaces = () => faces ||= Promise.race([
+  Promise.all(['16px "Press Start 2P"', '16px "VT323"'].map((f) => document.fonts?.load(f))).catch(() => {}),
+  new Promise((r) => setTimeout(r, 1500)),
+]);
+["pointerenter", "focus"].forEach((e) => arcadeToggle.addEventListener(e, loadFaces));
+let wantArcade = inArcade();
+const goArcade = async (on, from) => {
+  wantArcade = on;
+  if (on) await loadFaces();
+  if (on !== wantArcade || on === inArcade()) return;   // changed their mind meanwhile
+  switchTheme(from, () => setArcade(on), on);
+};
+arcadeToggle.addEventListener("click", () => goArcade(!wantArcade, arcadeToggle));
+
+themeToggle.addEventListener("click", () => {
+  if (inArcade()) return goArcade(false, themeToggle);  // back to the light or dark page they came from
+  const isDark =
+    root.dataset.theme === "dark" ||
+    (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const next = isDark ? "light" : "dark";
+  switchTheme(themeToggle, () => {
+    root.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
 });
+
+// The 8-bit runner and snail. Each letter is a colour, each character one
+// pixel. They sit inside the same two SVGs as the line drawings, hidden until
+// the arcade theme is on, so everything that moves the originals moves them.
+(() => {
+  const race = document.querySelector(".race");
+  if (!race) return;
+  const INK = { r: "#ff5470", h: "#7a4a2b", s: "#ffc999", k: "#0c0a20", b: "#4db5ff", y: "#ffd23f", d: "#2c6fb5", w: "#fff6e0", g: "#4dffb0", o: "#c8324e" };
+  const NS = "http://www.w3.org/2000/svg", PX = 2;
+  const draw = (parent, rows, x0, y0) => {
+    const g = document.createElementNS(NS, "g"), d = {};
+    g.setAttribute("class", "px");
+    g.setAttribute("shape-rendering", "crispEdges");
+    rows.forEach((row, y) => {
+      for (const m of row.matchAll(/([a-z])\1*/g))
+        d[m[1]] = (d[m[1]] || "") + `M${x0 + m.index * PX} ${y0 + y * PX}h${m[0].length * PX}v${PX}h${-m[0].length * PX}z`;
+    });
+    Object.entries(d).forEach(([ink, path]) => {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", path); p.setAttribute("fill", INK[ink]);
+      g.append(p);
+    });
+    parent.append(g);
+    return g;
+  };
+  const HEAD = ["...rrrr.....", "..rrrrrr....", "..rrrrrrrr..", "..hhssks....", "..hsssss....", "...ssss....."];
+  const BODY = {
+    stand: ["...bbyb.....", "..sbbybs....", "..sbbybs....", "...bbbb.....", "...dddd.....", "...d..d.....", "...s..s.....", "...ww.ww...."],
+    reach: ["..bbybb..s..", ".sbbybbsss..", "ss.bybb.....", "s..bbbb.....", "...dddd.....", "..ddd.ddd...", ".ss.....ss..", "ww.......ww."],
+    pass1: ["...bbyb.....", "..sbbybs....", "..sbbybss...", "...bbbb.....", "...dddd.....", ".wsdddd.....", ".w...ss.....", ".....ww....."],
+    cross: ["...bbyb.....", ".ssbbybs.s..", "ss.bbybsss..", "...bbbb.....", "..ddddd.....", ".ddd.ddd....", "ss.....ss...", "w.......ww.."],
+    pass2: ["...bbyb.....", "...sbybs....", "...bsybs....", "...bbbb.....", "...dddd.....", "..wddddd....", "..wss.ss....", ".....ww....."],
+  };
+  const runner = race.querySelector(".runner"), frames = {};
+  Object.entries(BODY).forEach(([name, rows]) =>
+    (frames[name] = draw(runner, [...HEAD, ...rows], -12, -26 - (name.startsWith("pass") ? PX : 0))));
+  // Hooked by the belt: folded in half, cap, arms and legs all out in front.
+  frames.yank1 = draw(runner, ["........rrrr...", ".......rrrrrr..", ".......hhssks..", "..bbbb..sssss..", ".bbbybbssssssss", ".bbbybb........", ".ddddddsssw....", "..ddddddsssw..."], -12, -22);
+  frames.yank2 = draw(runner, ["........rrrr...", ".......rrrrrr..", ".......hhssks.s", "..bbbb..ssssss.", ".bbbybbssss....", ".bbbybb...sssw.", ".dddddddss.....", "..dddddsssw...."], -12, -22);
+  const CYCLE = ["reach", "pass1", "cross", "pass2"];
+  let shown;
+  race.sprite = (ph, amp) => {                          // amp: 0 standing, 1 running, -1 on the hook
+    const name = amp < 0 ? (Math.floor(ph) % 2 ? "yank1" : "yank2")
+      : amp < 0.35 ? "stand" : CYCLE[Math.floor(ph / (Math.PI / 2)) % 4];
+    if (name === shown) return;
+    shown = name;
+    Object.entries(frames).forEach(([k, g]) => (g.style.visibility = k === name ? "" : "hidden"));
+  };
+  race.sprite(0, 0);
+
+  draw(race.querySelector(".slug"), ["", "", "", "...........w.w.", "...........g.g.", "...........ggg.", "...........gkgg", "..........ggggg", ".........ggggg.", ".gggggggggggg..", "ggggggggggggg.."], -15, -20);
+  draw(race.querySelector(".house"), ["", "....ooooo......", "...orrrrro.....", "..orryyyrro....", "..oryrrryro....", "..oryryyrro....", "..oryrrrrro....", "...oyyyyro.....", "....ooooo......"], -15, -20);
+})();
 
 // Mobile menu
 const menuBtn = document.querySelector(".menu-toggle");
@@ -111,6 +254,7 @@ sections.forEach((s) => s && spy.observe(s));
     body.setAttribute("d",
       `${leg(s, 1)} ${leg(-s, -1)} M${hx},${hy} L${sx.toFixed(2)},${sy.toFixed(2)} ${arm(-s)} ${arm(s)}`);
     race.style.setProperty("--crawl", (1 - 0.14 * amp * Math.abs(s)).toFixed(3));   // the snail bunches up and stretches
+    race.sprite?.(ph, amp);                            // his 8-bit self keeps step
     race.querySelector(".head").setAttribute("cx", (sx + Math.sin(lean * rad) * 3).toFixed(2));
     race.querySelector(".head").setAttribute("cy", (sy - 4.2).toFixed(2));
   };
@@ -129,6 +273,7 @@ sections.forEach((s) => s && spy.observe(s));
       `M${hip} L${at(-1.3, -4.5, 7.5, -5.5 + w(3) / 2)} L${at(-2.5, 0, 13.5, -2 + w(3.6))}`,
     ].join(" "));
     const [hx, hy] = at(0, -21.2, 11.5, -21.5 + w(5) / 2).split(",");
+    race.sprite?.(t / 40, -1);
     race.querySelector(".head").setAttribute("cx", hx);
     race.querySelector(".head").setAttribute("cy", hy);
   };
@@ -382,7 +527,9 @@ sections.forEach((s) => s && spy.observe(s));
     cane = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     cane.setAttribute("class", "cane");
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", `M${Math.ceil(far + 60)}-17.5H1.5a6.5 6.5 0 0 0 0 13h3.5`);
+    p.setAttribute("d", root.classList.contains("arcade")
+      ? `M${Math.ceil(far + 60)}-30H0V-24H-9V-9H0V-3H9`                          // same hook, drawn in blocks
+      : `M${Math.ceil(far + 60)}-17.5H1.5a6.5 6.5 0 0 0 0 13h3.5`);
     cane.append(p);
     pos.append(cane);
     const at = (x, y = 0) => `scaleX(${side}) translate(${x}px, ${y}px)`;
@@ -439,7 +586,7 @@ sections.forEach((s) => s && spy.observe(s));
       // belly, so the waist goes first and everything else is left flying.
       const away = `scaleX(${-side})`;
       const hold = (o, x, y, deg, easing = "linear", scale = "1 1") =>
-        ({ opacity: 1, scale, transform: away, transformOrigin: "50% 15px", translate: `${x * side}px ${y}px`, rotate: lean(deg), offset: o, easing });
+        ({ opacity: 1, scale, transform: away, transformOrigin: "50% 54%", translate: `${x * side}px ${y}px`, rotate: lean(deg), offset: o, easing });
       act(runner, [
         { ...hold(0, 0, 0, 0), transform: `scaleX(${face})` },
         { ...hold(o(380), 0, 0, 0, OUT), transform: `scaleX(${face})` },
@@ -1192,6 +1339,7 @@ draw by fifty-moves
     };
     size();
     if (document.fonts) document.fonts.ready.then(size);
+    addEventListener("restyle", size);               // another theme, another typeface
     io.observe(n);
   });
 })();
@@ -1322,30 +1470,36 @@ draw by fifty-moves
     await document.fonts?.ready;
     const css = getComputedStyle(root), v = (n) => css.getPropertyValue(n).trim();
     const c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = 1200, H = c.height = 1000;
+    // The arcade faces are wider, have one weight, and go with square corners.
+    const arcade = root.classList.contains("arcade"), R = arcade ? 0 : 1;
+    const top = v(arcade ? "--red" : "--accent"), score = v(arcade ? "--mint" : "--text"), stat = v(arcade ? "--accent" : "--text");
+    const font = (kind, px, normal = 600) => arcade
+      ? `400 ${Math.round(px * (kind === "--serif" ? .62 : 1.3))}px ${v(kind)}` : `${normal} ${px}px ${v(kind)}`;
     g.fillStyle = v("--bg"); g.fillRect(0, 0, W, H);
     g.save();
-    g.shadowColor = "rgba(40, 30, 20, .22)"; g.shadowBlur = 50; g.shadowOffsetY = 22;
-    g.fillStyle = v("--surface"); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40); g.fill();
+    if (arcade) { g.fillStyle = top; g.fillRect(90, 70, 1020, 800); g.fillRect(80, 80, 1040, 780); }
+    else { g.shadowColor = "rgba(40, 30, 20, .22)"; g.shadowBlur = 50; g.shadowOffsetY = 22; }
+    g.fillStyle = v(arcade ? "--screen" : "--surface"); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40 * R); g.fill();
     g.restore();
-    g.save(); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40); g.clip();
-    g.fillStyle = v("--accent"); g.fillRect(90, 80, 1020, 130); g.restore();
+    g.save(); g.beginPath(); g.roundRect(90, 80, 1020, 780, 40 * R); g.clip();
+    g.fillStyle = top; g.fillRect(90, 80, 1020, 130); g.restore();
     g.fillStyle = v("--bg");
-    [[130, 120], [1070, 120], [130, 820], [1070, 820]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); });
+    [[130, 120], [1070, 120], [130, 820], [1070, 820]].forEach(([x, y]) => { g.beginPath(); g.roundRect(x - 12, y - 12, 24, 24, 12 * R); g.fill(); });
     g.textAlign = "center"; g.textBaseline = "alphabetic";
-    g.fillStyle = v("--on-accent"); g.font = `600 52px ${v("--serif")}`; g.fillText("The Sai Kodali 5K", W / 2, 163);
-    g.fillStyle = v("--text"); g.font = `600 250px ${v("--serif")}`; g.fillText(number, W / 2, 480);
+    g.fillStyle = v("--on-accent"); g.font = font("--serif", 52); g.fillText("The Sai Kodali 5K", W / 2, 163);
+    g.fillStyle = score; g.font = font("--serif", 250); g.fillText(number, W / 2, 480);
     [["Finish", "time"], ["Top speed", "speed"], ["Cramps", "cramps"], ["Pokes", "pokes"]].forEach(([name, k], i) => {
       const x = [245, 535, 800, 985][i];
-      g.fillStyle = v("--muted"); g.font = `500 28px ${v("--sans")}`; g.fillText(name, x, 600);
-      g.fillStyle = v("--text"); g.font = `600 50px ${v("--serif")}`; g.fillText(cell(k).textContent, x, 662);
+      g.fillStyle = v("--muted"); g.font = font("--sans", 28, 500); g.fillText(name, x, 600);
+      g.fillStyle = stat; g.font = font("--serif", arcade ? 40 : 50); g.fillText(cell(k).textContent, x, 662);
     });
     g.fillStyle = v("--muted"); let size = 36;
-    do g.font = `italic 500 ${size--}px ${v("--serif")}`; while (g.measureText(verdict.textContent).width > 880);
+    do g.font = arcade ? font("--sans", size--) : `italic 500 ${size--}px ${v("--serif")}`; while (g.measureText(verdict.textContent).width > 880);
     g.fillText(verdict.textContent, W / 2, 780);
-    g.save(); g.translate(955, 290); g.rotate(-.2); g.globalAlpha = .9;
-    g.strokeStyle = g.fillStyle = v("--accent"); g.lineWidth = 7; g.font = `600 36px ${v("--sans")}`;
-    g.beginPath(); g.roundRect(-115, -35, 230, 70, 12); g.stroke(); g.fillText("FINISHER", 0, 13); g.restore();
-    g.fillStyle = v("--muted"); g.font = `500 28px ${v("--sans")}`; g.fillText("skodali31.github.io", W / 2, 940);
+    g.save(); g.translate(arcade ? 985 : 955, arcade ? 268 : 290); g.rotate(-.2); g.globalAlpha = .9;
+    g.strokeStyle = g.fillStyle = v("--accent"); g.lineWidth = 7; g.font = font(arcade ? "--serif" : "--sans", 36);
+    g.beginPath(); g.roundRect(-115, -35, 230, 70, 12 * R); g.stroke(); g.fillText("FINISHER", 0, 13); g.restore();
+    g.fillStyle = v("--muted"); g.font = font("--sans", 28, 500); g.fillText("skodali31.github.io", W / 2, 940);
     return new Promise((done) => c.toBlob(done, "image/png"));
   };
   const save = box.querySelector(".save-bib");

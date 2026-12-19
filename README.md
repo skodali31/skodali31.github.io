@@ -14,7 +14,8 @@ Then open http://localhost:8080. The live site is at https://skodali31.github.io
 
 - `index.html`: all of the content (intro, about, projects, experience, contact)
 - `styles.css`: the look. The colours are set at the top; change `--accent` to re-theme
-- `script.js`: light/dark toggle, mobile menu, nav highlighting and fade-in on scroll
+- `arcade.css`: the optional arcade theme, switched on by the joystick button
+- `script.js`: light/dark and arcade toggles, mobile menu, nav highlighting and fade-in on scroll
 
 ## Deploying
 
