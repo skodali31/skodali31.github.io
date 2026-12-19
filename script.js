@@ -773,7 +773,7 @@ sections.forEach((s) => s && spy.observe(s));
   const squares = cells.filter((el) => el.dataset.leap);
   const piece = document.createElement("span");
   piece.className = "pc"; cells[MID * N + MID].appendChild(piece);
-  // The letter it goes by in the code; the arcade theme draws the real chessmen.
+  // The letter it goes by in the code; the styles turn N and Q into real chessmen.
   const stand = (letter) => { piece.textContent = piece.dataset.piece = letter; };
 
   const leap = (a, b) => [[a, b], [b, a], [-a, b], [-b, a], [a, -b], [b, -a], [-a, -b], [-b, -a]];
