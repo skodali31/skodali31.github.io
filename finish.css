@@ -7,13 +7,25 @@
   --checks: repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0 / 16px 16px;
   margin-top: var(--space-section);
   padding-top: 48px;
-  background: linear-gradient(transparent,var(--bg) 20%);
+  --skyline: max(285px,min(37vw,49svh));
+  --sky-color: #ffe1b9;
+  --horizon: #ffbe94;
+  position:relative;
+  isolation:isolate;
+  background:linear-gradient(transparent,var(--bg) 18%,var(--sky-color) 60%,var(--horizon));
 }
-[data-theme=dark] #contact { --town:url("assets/night.jpg"); }
+/* Let the sky extend behind both columns while the track stays at ground level. */
+#contact::before {
+  content:""; position:absolute; inset:auto 0 0; z-index:-1;
+  height:var(--skyline); pointer-events:none;
+  background:var(--town) center bottom / 100% 100% no-repeat;
+  mask-image:linear-gradient(transparent,#0002 17%,#000 39%);
+}
+[data-theme=dark] #contact { --town:url("assets/night.jpg"); --sky-color:#142441; --horizon:#293f64; }
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme=light]) #contact { --town:url("assets/night.jpg"); }
+  html:not([data-theme=light]) #contact { --town:url("assets/night.jpg"); --sky-color:#142441; --horizon:#293f64; }
 }
-html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
+html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; --sky-color:#121033; --horizon:#51235c; }
 .podium { display:grid; grid-template-columns:1.06fr 1fr; gap:5%; align-items:center; max-width:1280px; }
 #contact .contact-card {
   padding:0; color:var(--text); text-align:left; background:none; border:0;
@@ -59,12 +71,11 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
 .arcade #contact .bib :is(dt,dd) { font:400 5.2cqi/1.05 var(--sans); }
 .arcade #contact .stamp { font:400 4cqi/1.25 var(--serif); }
 .campus {
-  position:relative; overflow:hidden; --gate:80%; height:max(235px,min(33.333vw,40svh));
-  background:var(--town) center bottom / 100% 100% no-repeat;
-  mask-image:linear-gradient(transparent,#000 13%); pointer-events:none;
+  --gate:80%; position:relative; overflow:hidden; pointer-events:none;
+  height:calc(var(--skyline) * .81);
 }
 .arch {
-  position:absolute; bottom:5%; left:var(--gate); width:clamp(108px,15vw,240px); height:50%;
+  position:absolute; bottom:5%; left:var(--gate); width:clamp(108px,15vw,240px); height:56%;
   border-inline:5px solid #452719; color:#fff7dc; transform:translateX(-50%);
   filter:drop-shadow(1px 2px 1px #21111c88);
 }
@@ -76,7 +87,7 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
 .arch span::before,.arch span::after { content:""; flex:1; height:1.5em; background:var(--checks),#13213a; }
 .arch i { position:absolute; top:64%; left:0; width:51%; background:#fff4ce; height:5%; transform-origin:left; }
 .arch i+i { left:auto; right:0; transform-origin:right; }
-.finisher { position:absolute; bottom:4%; left:0; width:100%; height:29%; filter:drop-shadow(0 2px 1px #18142785); }
+.finisher { position:absolute; bottom:4%; left:0; width:100%; height:33%; filter:drop-shadow(0 2px 1px #18142785); }
 #contact .finisher svg { width:auto; height:100%; left:0; bottom:0; transform:translateX(-50%); --text:#102c49; stroke:#fff5d9; }
 #contact .finisher .body { stroke:#153352; stroke-width:3; }
 #contact .finisher .snail { height:62%; --accent:#ffd04d; --on-accent:#302837; }
@@ -88,7 +99,8 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
   #contact .contact-card { gap:12px 16px; }
   #contact .contact-card h2 { font-size:clamp(2.3rem,9vw,3.5rem); }
   #contact .results { max-width:540px; }
-  .campus { background-position:30% bottom; background-size:cover; }
+  #contact { --skyline:clamp(265px,45vw,350px); }
+  #contact::before { background-position:30% bottom; background-size:cover; }
 }
 @media(max-width:520px) {
   .campus { --gate:73%; }
@@ -114,7 +126,7 @@ html.quiet #contact .finisher .athlete { display:none; }
 #contact .finisher .runner { shape-rendering:crispEdges; }
 #contact .finisher .snail { --text:#fff4c7; }
 @media(min-width:900px) {
-  .arcade .campus { height:max(215px,min(33vw,35svh)); }
+  .arcade #contact { --skyline:max(275px,min(37vw,46svh)); }
   #contact .results { gap:21px; }
   #contact .verdict { font-size:1.05rem; }
   .arcade #contact .verdict { font-size:1.35rem; }
@@ -131,6 +143,6 @@ html:not(.arcade) #contact .pin:nth-child(-n+2)::before {
   background:linear-gradient(#72582b,#ffedbe,#845a25); border-radius:50%;
 }
 @media (max-width:520px) {
-  #contact .finisher { height:25%; }
+  #contact .finisher { height:30%; }
   #contact .results-do .btn { min-height:44px; }
 }
