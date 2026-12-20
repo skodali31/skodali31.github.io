@@ -16,11 +16,11 @@
 #contact::before {
   content:"";
   position:absolute;
-  inset:0;
+  inset:0 0 -76px;
   z-index:-1;
   pointer-events:none;
   background:var(--town) center bottom / 100% 84% no-repeat;
-  mask-image:linear-gradient(transparent 16%,#0002 32%,#0003 50%,#0004 58%,#000c 72%,black 88%,#000b 97%,transparent);
+  mask-image:linear-gradient(transparent 16%,#0002 32%,#0003 50%,#0004 58%,#000c 72%,black 88%);
 }
 #contact .contact-card, #contact .verdict {
   text-shadow:0 1px 4px var(--bg);
@@ -100,7 +100,16 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
 #contact .finisher .snail { height:62%; --accent:#ffd04d; --on-accent:#302837; }
 .arcade #contact .finisher svg { stroke:none; }
 .race.done.arrived:not(.swapping) .runner-pos > svg { opacity:0; }
-.footer { padding-block:16px; min-height:76px; }
+.footer {
+  max-width:none; padding-inline:max(20px,calc(50% - 520px)); position:relative; padding-block:16px; min-height:76px;
+  color:#fffaf0; text-shadow:0 1px 3px #131126;
+}
+.footer::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(transparent,rgba(9,13,30,.76) 38%,rgba(9,13,30,.88));
+}
+.footer > * { position:relative; }
+html:root .footer a { color:inherit; min-height:44px; }
 @media(max-width:899px) {
   .podium { grid-template-columns:100%; max-width:640px; gap:40px; }
   #contact .contact-card { gap:12px 16px; }
@@ -109,7 +118,7 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
   #contact::before {
     background-position:19% bottom;
     background-size:auto 60%;
-    mask-image:linear-gradient(transparent 40%,#0002 53%,#0003 69%,#0005 76%,black 92%,#000b 98%,transparent);
+    mask-image:linear-gradient(transparent 40%,#0002 53%,#0003 69%,#0005 76%,black 92%);
   }
 }
 @media(max-width:520px) {
