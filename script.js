@@ -1480,12 +1480,15 @@ draw by fifty-moves
     actor.style.setProperty("--crawl", 1 - .18 * Math.abs(step));
     athlete.style.translate = "0 " + (-4 * Math.abs(step)) + "%";
     // Opposite arms and legs swing together, then both hands rise in celebration.
-    limbs.forEach((limb, i) => {
-      const side = i < 2 ? 1 : -1;
-      const leg = i % 2;
-      const angle = leg ? 40 * step + 14 : -48 * step + 12 * power + 138 * (1 - power);
-      limb.setAttribute("transform", "rotate(" + (side * angle) + (leg ? " 32 54)" : " 35 27)"));
-      const bend = leg ? power * (48 - 34 * step * side) : -80 * power + side * 16 * (1-power);
+    limbs.forEach(limb => {
+      const side = Number(limb.dataset.side);
+      const leg = limb.classList.contains("leg");
+      const swing = side * step;
+      const angle = leg
+        ? -35 * swing - 16 * power + side * 14 * (1 - power)
+        : 48 * swing + 24 * power + side * 127 * (1 - power);
+      limb.setAttribute("transform", "rotate(" + angle + (leg ? " 32 54)" : " 35 27)"));
+      const bend = leg ? power * (38 - 25 * swing) : -85 * power + side * 17 * (1-power);
       limb.lastElementChild.setAttribute("transform", "rotate(" + bend + (leg ? " 32 74)" : " 35 42)"));
     });
   }
