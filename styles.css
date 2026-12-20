@@ -432,8 +432,10 @@ html:not(.js) .quiet-toggle { display: none; }
 }
 .track-done {
   position: absolute; left: 0; top: -.5px; height: 2px; width: 100%;
-  background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0));
+  background: var(--accent); transform-origin: left; transform: scaleX(var(--fill, 0));
 }
+.race.done .track-done { transition: transform .35s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .track-done { transition: none !important; } }
 .km {                                   /* kilometre tick */
   position: absolute; bottom: 0; width: 1px; height: 5px; margin-left: -.5px;
   background: var(--border); transition: background-color .3s var(--ease-out), height .3s var(--ease-out);

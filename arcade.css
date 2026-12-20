@@ -74,9 +74,10 @@ html:root.arcade {
   & .px { display: block; }
   & .track { height: 12px; background: repeating-linear-gradient(90deg, transparent 0 21px, var(--bg) 21px 24px), linear-gradient(#6a5fd0 0 3px, #3a3478 3px); }
   & .track-done {
-    top: 0; height: 12px; transform: none; clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0);
+    top: 0; height: 12px; transform: none; clip-path: inset(0 calc(100% - var(--fill, 0) * 100%) 0 0);
     background: repeating-linear-gradient(90deg, transparent 0 21px, var(--bg) 21px 24px), linear-gradient(#ffe99a 0 3px, #ffd23f 3px);
   }
+  & .race.done .track-done { transition: clip-path .3s steps(3); }
   & .km {
     bottom: 20px; width: 12px; height: 15px; margin-left: -6px; transition: none;
     background: linear-gradient(90deg, #b8860b 0 3px, #ffd23f 3px 9px, #b8860b 9px);

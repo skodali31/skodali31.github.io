@@ -327,6 +327,7 @@ sections.forEach((s) => s && spy.observe(s));
     if (pct !== lastPct) ticks.forEach((t, i) => t.classList.toggle("passed", pct >= (i + 1) / 5));
     lastPct = pct;
     const done = pct >= 0.995, atStart = pct <= 0.002;
+    race.style.setProperty("--fill", done ? 1 : (x / w).toFixed(4));   // he stops short of the flag; the line does not
     pace.textContent = done ? "5K done" : atStart ? "On your marks" : (pct * 5).toFixed(1) + " km";
     race.classList.toggle("done", done);
     race.classList.toggle("start", atStart);
