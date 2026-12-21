@@ -257,7 +257,8 @@ html:not(.js) .quiet-toggle { display: none; }
 .tint-sage .work-media { background: var(--sage); }
 .tint-butter .work-media { background: var(--butter); }
 html:not(.arcade) .work .shot {
-  box-shadow: 0 0 0 1px light-dark(transparent, color-mix(in srgb, var(--accent) 55%, transparent)), var(--shot-shadow);
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 /* Exploded stack: on hover the screenshot tilts toward the cursor and lifts
    off two sheets that fan out behind it, with a glare that tracks the pointer

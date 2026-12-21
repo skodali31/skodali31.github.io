@@ -166,7 +166,7 @@ html:root.arcade {
   }
   & .stack { transform: none; }
   & :is(.sheet, .glare) { display: none; }
-  & .work .work-media .shot { transform: none; outline: 4px solid var(--accent-soft); }
+  & .work .work-media .shot { transform: none; outline: 3px solid var(--g); outline-offset: 3px; }
   & .shot::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(5, 4, 15, .26) 0 2px, transparent 2px 4px); }
   & .cta { background: var(--accent); color: var(--bg); box-shadow: none; font: 400 .72rem/1.2 var(--serif); padding: 12px 14px; }
   & .work-body h3 { font-size: 1.35rem; color: var(--g); }
@@ -178,7 +178,7 @@ html:root.arcade {
   & :is(.tags, .pills) li { padding: 4px 10px; border: 2px solid var(--border); background: transparent; font-size: 1.15rem; font-weight: 400; line-height: 1.1; }
   @media (hover: hover) {
     & .work-media:hover { --e: var(--cream); }
-    & .work-media:hover .shot { outline-color: var(--g); }
+    & .work .work-media:hover .shot { outline-color: var(--cream); }
   }
 
   /* ---- Experience: a trail of dots, a coin at every stop ---- */
