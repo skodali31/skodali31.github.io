@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=51" />
-  <link rel="stylesheet" href="arcade.css?v=6" />
+  <link rel="stylesheet" href="arcade.css?v=7" />
   <link rel="stylesheet" href="finish.css?v=4" />
   <script>
     // Apply saved theme before paint to avoid a flash
@@ -40,10 +40,9 @@
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
     // Entry animation: first visit per session only, never with a deep link
-    // or reduced motion, and not in the arcade. Fail-safe removes it if script.js never runs.
+    // or reduced motion. The arcade has its own version. Fail-safe removes it if script.js never runs.
     try {
       if (!sessionStorage.getItem("introSeen") && !location.hash &&
-          !document.documentElement.classList.contains("arcade") &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("intro");
         if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -315,6 +314,6 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=53"></script>
+  <script src="script.js?v=54"></script>
 </body>
 </html>

@@ -13,9 +13,11 @@ const inArcade = () => root.classList.contains("arcade");
 // Into the arcade the same circle spreads in big pixels with a ragged rim. Each
 // block of the screen gets a time, by distance from the button plus a little
 // luck: first the old page lets go of it (the marquee yellow behind shows
-// through), a moment later the new page fills it.
-const pixelSpread = (x, y, radius) => {
-  const size = Math.ceil(Math.max(innerWidth, innerHeight) / 36), STEPS = 30, RAGGED = .16, RIM = .07;
+// through), a moment later the new page fills it. pixelTiles returns one list of
+// clip paths per test, each asking which blocks to keep as time passes.
+const RAGGED = .16, RIM = .07;
+const pixelTiles = (x, y, radius, ...tests) => {
+  const size = Math.ceil(Math.max(innerWidth, innerHeight) / 36), STEPS = 30;
   const x0 = (x % size) - size * 1.5, y0 = (y % size) - size * 3.5;      // a block centred on the button
   const rows = [];
   for (let cy = y0; cy < innerHeight + size * 3; cy += size) {
@@ -35,13 +37,16 @@ const pixelSpread = (x, y, radius) => {
     });
     return `path("${d || "M0 0z"}")`;
   };
-  const last = 1 + RAGGED + RIM, now = [], old = [];
+  const last = 1 + RAGGED + RIM, lists = tests.map(() => []);
   for (let k = 0; k <= STEPS; k++) {
     const t = (k / STEPS) ** 1.25 * last;
-    now.push(blocks((c) => c <= t - RIM));
-    old.push(blocks((c) => c > t));
+    tests.forEach((keep, i) => lists[i].push(blocks((c) => keep(c, t))));
   }
-  const play = (clipPath, layer) => root.animate({ clipPath }, { duration: 950, fill: "both", pseudoElement: `::view-transition-${layer}(root)` });
+  return lists;
+};
+const pixelSpread = (x, y, radius) => {
+  const [now, old] = pixelTiles(x, y, radius, (c, t) => c <= t - RIM, (c, t) => c > t);
+  const play = (clipPath, layer) => root.animate({ clipPath, easing: "step-end" }, { duration: 950, fill: "both", pseudoElement: `::view-transition-${layer}(root)` });
   play(now, "new"); play(old, "old");
 };
 
@@ -1224,6 +1229,10 @@ draw by fifty-moves
   // hops onto the main button instead.
   const nowDot = document.querySelector(".now .dot"), knight = document.querySelector(".demo-board .pc");
   const button = document.querySelector(".hero-cta .btn-primary");
+  // Part of a text node; a negative start counts from the end.
+  const textRange = (node, from, to = node.length) => {
+    const r = document.createRange(); r.setStart(node, from < 0 ? node.length + from : from); r.setEnd(node, to); return r;
+  };
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top > 0 && r.bottom < innerHeight; };
   const boardInView = () => inView(knight.closest(".demo-board"));
   const settle = () => html.classList.remove("dot-now", "dot-board", "dot-button");
@@ -1250,11 +1259,14 @@ draw by fifty-moves
     };
     const pop = (el, from, ms) => el.animate({ transform: [`scale(${from})`, "scale(1)"] }, { duration: ms, easing: SPRING });
 
-    const h = h1.getBoundingClientRect(), fs = parseFloat(getComputedStyle(h1).fontSize);
-    const last = document.createRange(), text = h1.lastChild;
-    last.setStart(text, text.length - 1); last.setEnd(text, text.length);
-    const stop = last.getBoundingClientRect();
-    const start = { x: stop.left + stop.width / 2 + scrollX, y: stop.top + stop.height / 2 + fs * 0.29 + scrollY };
+    // Where the full stop's ink sits, in whichever font the theme uses.
+    const type = getComputedStyle(h1), fs = parseFloat(type.fontSize), pen = document.createElement("canvas").getContext("2d");
+    pen.font = `${type.fontWeight} ${type.fontSize} ${type.fontFamily}`;
+    const ink = pen.measureText("."), stop = textRange(h1.lastChild, -1).getBoundingClientRect();
+    const start = {
+      x: stop.left + (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2 + scrollX,
+      y: stop.top + ink.fontBoundingBoxAscent - (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2 + scrollY,
+    };
     const size = Math.max(12, fs * 0.17), b = ball(size);
 
     try {
@@ -1277,6 +1289,7 @@ draw by fifty-moves
             const to = mid(sq), m = ball(parseFloat(getComputedStyle(sq, "::after").width) || 11);
             const a = (p, s) => `translate(${p.x}px, ${p.y}px) scale(${s})`;
             m.firstChild.style.opacity = 0.85;
+            m.firstChild.style.background = getComputedStyle(sq, "::after").backgroundColor;
             return m.animate({ transform: [a(c, 0.6), a(to, 1)] }, { duration: 340, easing: OUT, fill: "both" }).finished;
           }));
         }
@@ -1332,8 +1345,60 @@ draw by fifty-moves
         { duration: DUR, easing: IN_OUT, fill: "forwards" }).finished.then(end, () => {});
     }, OPEN);
   };
-  const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(run);
+
+  // The arcade boots up instead: the name is stamped out a letter at a time over
+  // INSERT COIN, a coin drops in as the full stop, and the black screen breaks
+  // away from it in big blocks, the same spread that switches the theme on.
+  const runArcade = () => {
+    if (ended) return;
+    const prompt = document.createElement("p");
+    prompt.className = "intro-prompt"; prompt.textContent = "Insert coin";
+    screen.append(prompt);
+    letters.forEach((c, i) =>
+      play(c, [{ opacity: 1, transform: "translateY(-.5em)" }, { opacity: 1, transform: "none" }],
+        { duration: 130, delay: 120 + i * 70, easing: "steps(3)", fill: "forwards" }));
+    const down = "steps(9)", up = "steps(4)";
+    play(dot, [
+      { transform: "translateY(-60vh)", visibility: "visible", easing: down }, { transform: "none", offset: .56, easing: up },
+      { transform: "translateY(-.9em)", offset: .76, easing: up }, { transform: "none", visibility: "visible" }],
+      { duration: 620, delay: 850, fill: "forwards" }, "::after");
+    setTimeout(() => { prompt.textContent = "Ready!"; prompt.classList.add("ready"); }, 850 + 620 * .56);
+    const OPEN = 1850, DUR = 900;
+    setTimeout(() => {
+      if (ended) return;
+      const d = dot.getBoundingClientRect(), x = d.left + d.width * .35, y = d.top + d.height * .7;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const [black, rim] = pixelTiles(x, y, radius, (c, t) => c > t, (c, t) => c > t - RIM);
+      [["intro-tiles", black], ["intro-tiles rim", rim]].forEach(([className, clipPath]) => {
+        const tiles = document.createElement("span");
+        tiles.className = className;
+        screen.prepend(tiles);                          // the yellow ends up under the black
+        play(tiles, { clipPath, easing: "step-end" }, { duration: DUR });
+      });
+      prompt.remove();
+      screen.classList.add("open");
+      html.classList.add("intro-open");
+      // The coin is spent and an ordinary full stop takes its place. Each word
+      // hops to its own spot in the headline, which may be on two lines.
+      play(dot, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 }, "::after");
+      dot.style.color = "inherit";
+      const text = h1.firstChild, k = parseFloat(getComputedStyle(h1).fontSize) / parseFloat(getComputedStyle(name).fontSize);
+      const gap = text.data.indexOf(" ");
+      const moves = [...name.querySelectorAll(".iw")].map((w, i) => {
+        const from = w.getBoundingClientRect(), to = (i ? textRange(text, gap + 1) : textRange(text, 0, gap)).getBoundingClientRect();
+        w.style.transformOrigin = "0 0";
+        const dy = to.top + to.height / 2 - (from.top + from.height * k / 2);
+        return play(w, [{ transform: "none" }, { transform: `translate(${to.left - from.left}px, ${dy}px) scale(${k})` }],
+          { duration: DUR, easing: "steps(16)", fill: "forwards" }).finished;
+      });
+      Promise.all(moves).then(end, () => {});
+    }, OPEN);
+  };
+  const arcade = html.classList.contains("arcade");
+  const fonts = !document.fonts ? Promise.resolve()
+    : arcade ? Promise.all([document.fonts.load('16px "Press Start 2P"'), document.fonts.load('16px "VT323"')]).catch(() => {})
+    : document.fonts.ready;
+  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(arcade ? runArcade : run);
 })();
 
 // Section titles rise in word by word, each word sliding up out of its own
