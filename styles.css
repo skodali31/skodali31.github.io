@@ -676,6 +676,15 @@ html.intro .intro-screen.open { background: transparent; }
 html.intro:not(.intro-open) .hero-text > *, html.intro:not(.intro-open) .now { animation-play-state: paused; }
 html.intro .hero h1 { visibility: hidden; animation: none; }
 html.intro-done .hero h1 { animation: none; }
+/* After the curtain the blue full stop hops across the hero (hopAcross in
+   script.js). These few small things stay hidden until it reaches them. */
+html.dot-now .now .dot { visibility: hidden; }
+html.dot-board .demo-board .c.on::after { opacity: 0; transition: none; }
+html.dot-landed .demo-board .c::after { transition: none; }
+html.dot-button .hero-cta .btn-primary { visibility: hidden; }
+.hop { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.hop i { position: absolute; left: 0; top: 0; will-change: transform; }
+.hop b { position: absolute; translate: -50% -50%; border-radius: 50%; background: var(--accent); will-change: transform; }
 
 /* ---------- Liquid glass ----------
    From the MotionSites liquid-glass recipe, adapted to warm paper: a

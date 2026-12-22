@@ -920,7 +920,8 @@ draw by fifty-moves
   // A sleep that only counts time while the demo is allowed to run. When the
   // visitor takes over, the run it belongs to is retired and never wakes.
   let run = 0, userPaused = false, onScreen = true;
-  const running = () => !userPaused && onScreen && !document.hidden;
+  const arriving = document.documentElement.classList;    // hold the knight until the entry animation is over
+  const running = () => !userPaused && onScreen && !document.hidden && !arriving.contains("intro") && !arriving.contains("dot-board");
   const sleep = (ms, id = run) => new Promise((done) => {
     let left = ms, last = performance.now();
     const tick = (now) => {
@@ -1206,13 +1207,87 @@ draw by fifty-moves
   });
   const anims = [];
   let ended = false;
-  const end = () => {
+  const end = (e) => {
     if (ended) return;
     ended = true;
+    const skipped = e instanceof Event;                 // in a hurry: show everything at once
     anims.forEach((a) => a.cancel());
     html.classList.add("intro-done");
     html.classList.remove("intro", "intro-open");
     ["keydown", "wheel", "touchmove"].forEach((e) => removeEventListener(e, end));
+    skipped ? settle() : hopAcross();
+  };
+
+  // The blue full stop is not done yet: it springs out of the name, lands as the
+  // Right now dot, then bursts into the knight's moves on the board. Only those
+  // two small things wait for it. On a phone they are below the fold, so it
+  // hops onto the main button instead.
+  const nowDot = document.querySelector(".now .dot"), knight = document.querySelector(".demo-board .pc");
+  const button = document.querySelector(".hero-cta .btn-primary");
+  const inView = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top > 0 && r.bottom < innerHeight; };
+  const boardInView = () => inView(knight.closest(".demo-board"));
+  const settle = () => html.classList.remove("dot-now", "dot-board", "dot-button");
+  if (inView(nowDot)) html.classList.add("dot-now", ...(boardInView() ? ["dot-board"] : []));
+  else if (inView(button)) html.classList.add("dot-button");
+
+  const hopAcross = async () => {
+    const waits = (c) => html.classList.contains(c);
+    const layer = document.createElement("div");
+    layer.className = "hop"; layer.setAttribute("aria-hidden", "true");
+    document.body.append(layer);
+    const safety = setTimeout(() => { settle(); layer.remove(); }, 3000);
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY }; };
+    const ball = (size) => { const b = document.createElement("i"), d = document.createElement("b"); d.style.width = d.style.height = size + "px"; b.append(d); layer.append(b); return b; };
+    // A thrown ball: steady sideways, slowing on the way up and speeding on the way down.
+    const hop = (b, from, to, lift, ms, s0, s1) => {
+      const top = Math.min(from.y, to.y) - lift;
+      const up = Math.sqrt(from.y - top), at = up / (up + Math.sqrt(to.y - top));
+      b.animate({ transform: [`translateX(${from.x}px)`, `translateX(${to.x}px)`] }, { duration: ms, fill: "both" });
+      return b.firstChild.animate([
+        { transform: `translateY(${from.y}px) scale(${s0})`, easing: "cubic-bezier(.33, .67, .67, 1)" },
+        { transform: `translateY(${top}px) scale(${s0 + (s1 - s0) * at})`, offset: at, easing: "cubic-bezier(.33, 0, .67, .33)" },
+        { transform: `translateY(${to.y}px) scale(${s1})` }], { duration: ms, fill: "both" }).finished;
+    };
+    const pop = (el, from, ms) => el.animate({ transform: [`scale(${from})`, "scale(1)"] }, { duration: ms, easing: SPRING });
+
+    const h = h1.getBoundingClientRect(), fs = parseFloat(getComputedStyle(h1).fontSize);
+    const last = document.createRange(), text = h1.lastChild;
+    last.setStart(text, text.length - 1); last.setEnd(text, text.length);
+    const stop = last.getBoundingClientRect();
+    const start = { x: stop.left + stop.width / 2 + scrollX, y: stop.top + stop.height / 2 + fs * 0.29 + scrollY };
+    const size = Math.max(12, fs * 0.17), b = ball(size);
+
+    try {
+      if (waits("dot-button")) {
+        const r = button.getBoundingClientRect();
+        await hop(b, start, { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY }, 44, 480, 1, 1);
+        html.classList.remove("dot-button");
+        pop(button, 0.8, 420);
+      } else if (waits("dot-now")) {
+        const now = mid(nowDot);
+        await hop(b, start, now, 46, 500, 1, 8 / size);
+        html.classList.remove("dot-now");
+        pop(nowDot, 2.2, 380);
+        if (waits("dot-board")) {
+          const c = mid(knight);
+          await hop(b, now, c, 30, 440, 12 / size, 14 / size);
+          pop(knight, 1.25, 420);
+          b.remove();
+          await Promise.all([...document.querySelectorAll(".demo-board .c.on")].map((sq) => {
+            const to = mid(sq), m = ball(parseFloat(getComputedStyle(sq, "::after").width) || 11);
+            const a = (p, s) => `translate(${p.x}px, ${p.y}px) scale(${s})`;
+            m.firstChild.style.opacity = 0.85;
+            return m.animate({ transform: [a(c, 0.6), a(to, 1)] }, { duration: 340, easing: OUT, fill: "both" }).finished;
+          }));
+        }
+      }
+    } catch (e) { /* interrupted: fall through to the finished page */ }
+    clearTimeout(safety);
+    html.classList.add("dot-landed");                   // the board's own dots take over without fading in
+    settle();
+    document.body.offsetWidth;
+    layer.remove();
+    html.classList.remove("dot-landed");
   };
   screen.addEventListener("click", end);
   ["keydown", "wheel", "touchmove"].forEach((e) => addEventListener(e, end, { passive: true }));
