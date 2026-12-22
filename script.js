@@ -499,6 +499,7 @@ sections.forEach((s) => s && spy.observe(s));
   };
   let lastY = scrollY, trail = [], linkAt = -1e4, lastKey = null;
   document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')) linkAt = performance.now(); });
+  addEventListener("glide", () => (linkAt = performance.now()));   // dropping through the paper tunnel
   let sprints = 0, sprintAt = -1e4;                   // repeats, but not more than every 8s
   const react = (key) => { if (!said.has(key)) { trail = []; remember(key); say(LINES[key], HOLD); } };
   addEventListener("scroll", () => {
@@ -1220,7 +1221,8 @@ draw by fifty-moves
     html.classList.add("intro-done");
     html.classList.remove("intro", "intro-open");
     ["keydown", "wheel", "touchmove"].forEach((e) => removeEventListener(e, end));
-    skipped ? settle() : hopAcross();
+    if (skipped) window.dive?.showAll();
+    skipped || window.dive ? settle() : hopAcross();
   };
 
   // The blue full stop is not done yet: it springs out of the name, lands as the
@@ -1236,7 +1238,8 @@ draw by fifty-moves
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top > 0 && r.bottom < innerHeight; };
   const boardInView = () => inView(knight.closest(".demo-board"));
   const settle = () => html.classList.remove("dot-now", "dot-board", "dot-button");
-  if (inView(nowDot)) html.classList.add("dot-now", ...(boardInView() ? ["dot-board"] : []));
+  if (window.dive) html.classList.add("dot-board");
+  else if (inView(nowDot)) html.classList.add("dot-now", ...(boardInView() ? ["dot-board"] : []));
   else if (inView(button)) html.classList.add("dot-button");
 
   const hopAcross = async () => {
@@ -1313,6 +1316,54 @@ draw by fifty-moves
   // Text box of a run of glyphs, independent of padding and masks.
   const textRect = (from, to) => { const r = document.createRange(); r.setStartBefore(from); r.setEndAfter(to); return r.getBoundingClientRect(); };
 
+  // With the paper tunnel (dive.js) the full stop does not open a curtain. It
+  // leaps off the name, comes down on the blank page and punches through it;
+  // the sheets underneath spring open one after another as it falls past them,
+  // until it lands on the demo at the bottom. The name is cut out as it settles.
+  const plunge = () => {
+    if (ended) return;
+    const { x, y, U } = window.dive.hole(), depth = window.dive.depth;
+    const d = dot.getBoundingClientRect(), fs = parseFloat(getComputedStyle(name).fontSize), size = fs * 0.2;
+    const from = { x: d.left + d.width / 2, y: d.bottom - fs * 0.17 };
+    const layer = document.createElement("div"), side = document.createElement("i"), ball = document.createElement("b");
+    layer.className = "hop plunge"; layer.setAttribute("aria-hidden", "true");
+    ball.style.width = ball.style.height = size + "px";
+    side.append(ball); layer.append(side); screen.append(layer);
+    screen.classList.add("open");
+    html.classList.add("intro-open");
+    play(dot, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 }, "::after");
+    const to = textRect(h1.firstChild, h1.lastChild), was = textRect(letters[0], dot), n = name.getBoundingClientRect();
+    const k = parseFloat(getComputedStyle(h1).fontSize) / fs;
+    name.style.transformOrigin = `${was.left - n.left}px ${was.top - n.top}px`;
+    play(dot, [{ color: "transparent" }, { color: getComputedStyle(name).color }], { duration: 300, delay: 450, fill: "forwards" });
+    play(name, [{ transform: "none" }, { transform: `translate(${to.left - was.left}px, ${to.top - was.top}px) scale(${(to.width / was.width).toFixed(4)}, ${k.toFixed(4)})` }],
+      { duration: 820, easing: IN_OUT, fill: "forwards" });
+
+    const LEAP = 680, top = Math.max(size * 2, Math.min(from.y, y) - innerHeight * .3);
+    const up = Math.sqrt(from.y - top), at = up / (up + Math.sqrt(Math.max(1, y - top)));
+    play(side, [{ transform: `translateX(${from.x}px)` }, { transform: `translateX(${x}px)` }], { duration: LEAP });
+    play(ball, [
+      { transform: `translateY(${from.y}px) scale(1, 1)`, easing: "cubic-bezier(.33, .67, .67, 1)" },
+      { transform: `translateY(${top}px) scale(2.1, 2.1)`, offset: at, easing: "cubic-bezier(.45, 0, .85, .5)" },
+      { transform: `translateY(${y}px) scale(1.5, 1.5)` }], { duration: LEAP }).finished.then(() => {
+      if (ended) return;
+      // Contact: the page gives, then tears.
+      const FALL = 980, deepest = depth[depth.length - 1];
+      document.querySelector("main").animate([{ transform: "none" }, { transform: "translateY(7px)" }, { transform: "translateY(-3px)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
+      depth.slice(0, -1).forEach((z, i) => setTimeout(() => !ended && window.dive.openSheet(i), i ? 60 + FALL * .78 * Math.sqrt(z / deepest) : 0));
+      setTimeout(() => {
+        if (ended) return;
+        window.dive.cutText();
+        play(name, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 160, fill: "forwards" });
+      }, 220);
+      const steps = Array.from({ length: 13 }, (_, i) => {
+        const t = i / 12, z = deepest * t * t;
+        return { transform: `translateY(${y}px) scale(${(1.5 / (1 + z) * (1 - .3 * t)).toFixed(3)})`, offset: t };
+      });
+      return play(ball, steps, { duration: FALL }).finished;
+    }).then(() => !ended && setTimeout(end, 120), () => {});
+  };
+
   const run = () => {
     if (ended) return;
     // 1. Letters rise out of their masks.
@@ -1323,6 +1374,7 @@ draw by fifty-moves
       { duration: 650, delay: 1000, easing: SPRING });
     // 3. The full stop becomes an iris; the name glides onto the headline.
     const OPEN = 1950, DUR = 1050;
+    if (window.dive) return void setTimeout(plunge, OPEN - 150);
     setTimeout(() => {
       if (ended) return;
       const d = dot.getBoundingClientRect(), fs = parseFloat(getComputedStyle(name).fontSize);
@@ -1378,6 +1430,7 @@ draw by fifty-moves
       prompt.remove();
       screen.classList.add("open");
       html.classList.add("intro-open");
+      window.dive?.depth.slice(0, -1).forEach((_, i) => setTimeout(() => !ended && window.dive?.openSheet(i, 700), 260 + i * 90));
       // The coin is spent and an ordinary full stop takes its place. Each word
       // hops to its own spot in the headline, which may be on two lines.
       play(dot, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 }, "::after");
@@ -1398,7 +1451,7 @@ draw by fifty-moves
   const fonts = !document.fonts ? Promise.resolve()
     : arcade ? Promise.all([document.fonts.load('16px "Press Start 2P"'), document.fonts.load('16px "VT323"')]).catch(() => {})
     : document.fonts.ready;
-  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(arcade ? runArcade : run);
+  Promise.race([Promise.all([fonts, window.dive?.ready]), new Promise((r) => setTimeout(r, 1200))]).then(arcade ? runArcade : run);
 })();
 
 // Section titles rise in word by word, each word sliding up out of its own

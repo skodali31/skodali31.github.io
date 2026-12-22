@@ -1,0 +1,97 @@
+/* The paper tunnel at the top of the page. The markup is the ordinary hero;
+   everything here only applies while html.dive is set (see dive.js), so
+   without WebGL, script or motion the plain two-column hero is untouched. */
+.stage-run, .stage { display: contents; }
+.dive-hint { display: none; }
+
+/* The sheets, from the first under the page down to the floor. By day they go
+   from denim to lamplight, by night from moonlight into the dark, so the floor
+   always meets the page it lands on. */
+:root {
+  --cut-1: #1f466f; --cut-2: #3b76af; --cut-3: #5b8fc4; --cut-4: #a3c5e6; --cut-5: #eaf1f8; --cut-gold: #f5c063;
+  --cut-floor: #f9e3b4; --cut-glow: #fff3cf; --cut-edge: #ffffff; --cut-shade: #8fa3cb; --cut-warm: #edc288; --nav-h: 80px;
+}
+:root[data-theme="dark"] {
+  --cut-1: #a9c9ec; --cut-2: #7ba6d6; --cut-3: #4a7bb0; --cut-4: #2f5a88; --cut-5: #223f5f; --cut-gold: #f0b75a;
+  --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cut-1: #a9c9ec; --cut-2: #7ba6d6; --cut-3: #4a7bb0; --cut-4: #2f5a88; --cut-5: #223f5f; --cut-gold: #f0b75a;
+    --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66;
+  }
+}
+html:root.arcade {
+  --cut-1: #35308a; --cut-2: #1d1850; --cut-3: #2f7fd0; --cut-4: #a03a8c; --cut-5: #4dffb0; --cut-gold: #ffd23f;
+  --cut-floor: #0c0a20; --cut-glow: #2a2560; --cut-edge: #fff6e0; --cut-shade: #8a7fc0; --cut-warm: #c98a5a;
+}
+
+html.dive {
+  & .hero { display: block; max-width: none; padding: 0; min-height: 0; margin-top: calc(var(--nav-h) * -1); }
+  & .stage-run { display: block; height: 290vh; height: 290svh; }
+  & .stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
+  & .tunnel { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  & .hero-text {
+    position: absolute; left: max(20px, (100% - 1120px) / 2 + 40px); top: calc(50% + var(--nav-h) / 2); translate: 0 -50%;
+    width: min(500px, 100% - 40px); transform-origin: 0 0; will-change: transform;
+  }
+  & .hero-text > *, & .now { animation-name: dive-in; }
+  & .hero h1 { white-space: nowrap; animation: none; transition: color .3s; }
+  &.name-cut .hero h1 { color: transparent; }           /* the page has the real letters cut out of it */
+  & .lead { max-width: 30ch; }
+
+  & .hero-side {
+    position: absolute; inset: var(--nav-h) 20px 0; display: grid; align-content: center; justify-content: center; align-items: center;
+    grid-template-columns: minmax(0, 340px) auto; gap: 40px; pointer-events: none;
+  }
+  & .hero-side > * { pointer-events: inherit; }
+  & .hero-side:not([style*="pointer-events: none"]) > * { pointer-events: auto; }
+  & .demo { margin: 0; --cell: clamp(26px, (100svh - var(--nav-h) - 240px) / 7, 46px); width: calc(var(--cell) * 7 + 246px); }
+  & .demo-board { grid-template-columns: repeat(7, var(--cell)); grid-auto-rows: var(--cell); --cell: inherit; order: 0; }
+  & .demo-body { grid-template-columns: minmax(0, 1fr) auto; }
+  & .demo-code { font-size: 1rem; }
+
+  & .dive-hint {
+    display: flex; align-items: center; gap: 8px; position: absolute; left: max(20px, (100% - 1120px) / 2 + 40px); bottom: 26px; pointer-events: none;
+    color: var(--muted); font-size: .95rem; font-weight: 500;
+  }
+  & .dive-hint .i { animation: nudge 1.8s var(--ease-in-out) infinite; }
+  &.intro .dive-hint { opacity: 0 !important; }
+}
+@keyframes dive-in { from { opacity: 0; } }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+
+@media (max-width: 899px) {
+  html.dive {
+    & .hero-text { top: calc(var(--nav-h) + 26px); left: 20px; translate: none; width: calc(100% - 40px); }
+    & .hero-side { grid-template-columns: minmax(0, 560px); }
+    & .demo { width: auto; }
+    & .hero > .now { width: min(100% - 40px, 560px); margin: 8px auto 0; }
+    & .dive-hint { display: none; }
+  }
+}
+
+@media (max-width: 540px) {                 /* board on top, as wide as the height allows */
+  html.dive {
+    & .demo-body { grid-template-columns: minmax(0, 1fr); }
+    & .demo-board { order: -1; grid-template-columns: repeat(7, 1fr); grid-auto-rows: auto; width: min(100%, 100svh - var(--nav-h) - 285px); margin-inline: auto; }
+    & .demo-board .c { aspect-ratio: 1; }
+  }
+}
+
+/* The opening: a blank page, and the full stop coming down on it. */
+html.dive.intro .intro-screen { transition: background-color .3s; }
+html.dive .intro-iris { display: none; }
+html.dive.intro:not(.intro-open) .nav { opacity: 0; }
+html.dive.intro .hero-text > :nth-child(3) { animation-delay: .55s; }
+html.dive.intro .hero-text > :nth-child(4) { animation-delay: .65s; }
+html.dive.intro-open .nav { animation: dive-in .6s var(--ease-out) both; }
+html.dive.intro:not(.intro-open) .hero-text > * { animation-play-state: paused; }
+.hop.plunge { position: fixed; }
+
+html.dive.arcade {
+  & .tunnel { image-rendering: pixelated; }
+  & .hero h1 { white-space: normal; }
+  & .dive-hint { font-size: 1.4rem; color: var(--text); }
+}

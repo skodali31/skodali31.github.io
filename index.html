@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="styles.css?v=51" />
   <link rel="stylesheet" href="arcade.css?v=7" />
   <link rel="stylesheet" href="finish.css?v=4" />
+  <link rel="stylesheet" href="dive.css?v=1" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -39,6 +40,11 @@
       if (localStorage.getItem("arcade")) document.documentElement.classList.add("arcade");
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
+    // The paper tunnel at the top (dive.js) needs WebGL 2, motion allowed and
+    // enough height to land the demo in.
+    if (window.WebGL2RenderingContext && matchMedia("(min-width: 900px) and (min-height: 540px), (min-height: 600px)").matches &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.documentElement.classList.add("dive");
     // Entry animation: first visit per session only, never with a deep link
     // or reduced motion. The arcade has its own version. Fail-safe removes it if script.js never runs.
     try {
@@ -100,6 +106,7 @@
 
   <main id="top">
     <section class="hero container" aria-labelledby="hero-title">
+      <div class="stage-run"><div class="stage">
       <div class="hero-text">
         <p class="hello">Hi there, I'm</p>
         <h1 id="hero-title">Sai Kodali.</h1>
@@ -137,6 +144,8 @@
         <p class="demo-next"><span class="demo-hint">Pick any square to invent your own piece</span><a class="demo-play" href="https://skodali31.github.io/tempo/" hidden><span>Play chess with it</span> <svg class="i" aria-hidden="true"><use href="#i-ur"/></svg></a></p>
       </figure>
       </div>
+      <p class="dive-hint" aria-hidden="true">Scroll to fall in <svg class="i"><use href="#i-down"/></svg></p>
+      </div></div>
     </section>
 
     <section id="work" class="container section" aria-labelledby="work-title">
@@ -314,6 +323,7 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="script.js?v=54"></script>
+  <script src="dive.js?v=1"></script>
+  <script src="script.js?v=55"></script>
 </body>
 </html>
