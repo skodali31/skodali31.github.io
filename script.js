@@ -73,7 +73,7 @@ const switchTheme = (from, apply, pixels = false) => {
 const setArcade = (on) => {
   const LINE = innerHeight * 0.35;
   const top = scrollY < 40, end = scrollY > root.scrollHeight - innerHeight - 40;
-  const here = [...document.querySelectorAll(".hero, .work, .timeline > li, .about-grid, .contact-card, .results")]
+  const here = [...document.querySelectorAll(".hero, .work, .climb .climb-run, .timeline > li, .about-grid, .contact-card, .results")]
     .filter((el) => el.getBoundingClientRect().top <= LINE).pop();
   const was = here?.getBoundingClientRect();
   root.style.overflowAnchor = "none";                  // or the browser corrects for it a second time
@@ -393,7 +393,7 @@ sections.forEach((s) => s && spy.observe(s));
   let quiet = root.classList.contains("quiet");
   const works = document.querySelectorAll(".work");
   const stops = [["tether", works[0]], ["tempo", works[1]], ["patternly", works[2]],
-    ...["experience", "about", "contact"].map((id) => [id, document.getElementById(id)])];
+    ["experience", document.querySelector(".timeline-wrap")], ...["about", "contact"].map((id) => [id, document.getElementById(id)])];
 
   let said = new Set();
   try { said = new Set(JSON.parse(sessionStorage.getItem("runnerSaid") || "[]")); } catch (e) {}
@@ -1020,7 +1020,7 @@ draw by fifty-moves
     const tip = r.top + p * r.height;
     items.forEach((li) => {
       const node = li.getBoundingClientRect().top + 40; // marker centre
-      const on = node <= tip + 1;
+      const on = node <= Math.min(tip, pen) + 1;
       if (on !== li.classList.contains("on")) {
         li.classList.toggle("on", on);
         if (on) {
@@ -1435,50 +1435,20 @@ draw by fifty-moves
   });
 })();
 
-// Section titles rise in word by word, each word sliding up out of its own
-// mask, once the title scrolls into view. Echoes the intro's letter cascade.
-// Without JS or with reduced motion the titles are simply there.
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-  const titles = document.querySelectorAll(".section-title, #contact-title");
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add("in");
-      io.unobserve(e.target);
-    });
-  }, { rootMargin: "0px 0px -12% 0px" });
-  titles.forEach((h) => {
-    const words = h.textContent.trim().split(/\s+/);
-    h.setAttribute("aria-label", h.textContent.trim());
-    h.textContent = "";
-    words.forEach((w, i) => {
-      const outer = document.createElement("span");
-      outer.className = "w"; outer.setAttribute("aria-hidden", "true");
-      const inner = document.createElement("span");
-      inner.className = "wi"; inner.textContent = w; inner.style.setProperty("--i", i);
-      outer.append(inner);
-      h.append(outer, i < words.length - 1 ? " " : "");
-    });
-    h.classList.add("rise");
-    io.observe(h);
-  });
-})();
-
-// Contact headline: once it has risen in, its letters lean a few pixels
+// Contact headline: once it is lit (scenes.js), its letters lean a few pixels
 // toward the cursor, more the closer it is. Mouse only, not with reduced
 // motion; eases back to rest when the cursor leaves.
 (() => {
   const h = document.getElementById("contact-title");
-  if (!h || !h.classList.contains("rise")) return;
+  if (!h || !h.querySelector(".w")) return;
   if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   const card = h.closest(".contact-card") || h.parentElement;
   const chars = [];
-  h.querySelectorAll(".wi").forEach((wi) => {
-    const t = wi.textContent; wi.textContent = "";
+  h.querySelectorAll(".w").forEach((w) => {
+    const t = w.textContent; w.textContent = "";
     for (const c of t) {
       const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = c;
-      wi.append(sp); chars.push({ el: sp, x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0 });
+      w.append(sp); chars.push({ el: sp, x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0 });
     }
   });
   const R = 280, MAX = 10;
@@ -1504,13 +1474,13 @@ draw by fifty-moves
   };
   card.addEventListener("pointerenter", (e) => {
     if (e.pointerType !== "mouse" || !h.classList.contains("in")) return;
-    h.classList.add("lean"); measure(); active = true;
+    measure(); active = true;
     if (!raf) raf = requestAnimationFrame(tick);
   });
   card.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     px = e.clientX; py = e.clientY;
-    if (!active && h.classList.contains("in")) { h.classList.add("lean"); measure(); active = true; if (!raf) raf = requestAnimationFrame(tick); }
+    if (!active && h.classList.contains("in")) { measure(); active = true; if (!raf) raf = requestAnimationFrame(tick); }
   });
   card.addEventListener("pointerleave", () => { active = false; if (!raf) raf = requestAnimationFrame(tick); });
   addEventListener("scroll", () => { if (active) measure(); }, { passive: true });

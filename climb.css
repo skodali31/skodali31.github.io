@@ -1,0 +1,53 @@
+/* The paper mountain at the head of Experience. As with the tunnel, the markup
+   is the ordinary section; everything here only applies while html.climb is
+   set (see climb.js), so without WebGL, script or motion nothing is different. */
+.climb-run, .climb-stage { display: contents; }
+:root { --contour: var(--accent); --trail: #d8442a; --trail-bed: #fffaf0; --flag: #fffdf9; --flag-text: #2b2420; --flag-top: var(--cut-gold); --pole: #2b2420; }
+:root[data-theme="dark"] { --trail: #ffb648; --trail-bed: #16273c; --flag: #f4ece3; --pole: #cdbfae; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --trail: #ffb648; --trail-bed: #16273c; --flag: #f4ece3; --pole: #cdbfae; } }
+html:root.arcade { --contour: #4a3fa0; --trail: #ffd23f; --trail-bed: #0c0a20; --flag: #fff6e0; --flag-text: #0c0a20; --pole: #fff6e0; }
+
+html.climb {
+  & #experience { padding-top: 0; scroll-margin-top: calc(-80vh - 96px); scroll-margin-top: calc(-80svh - 96px); }   /* a link lands where the mountain stands and the first job shows */
+  & .climb-run { display: block; position: relative; height: 180vh; height: 180svh; }
+  & .climb-stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; }
+  & .climb-land { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  & #exp-title { position: relative; padding-top: calc(var(--nav-h) + 48px); margin: 0; }
+  & .timeline-wrap { position: relative; z-index: 1; margin-top: -7vh; margin-top: -7svh; }
+
+  & .climb-flags { position: absolute; inset: 0; pointer-events: none; }
+  /* Layers of their own from the start: Safari would otherwise paint the page header anew when the first flag goes up. */
+  & :is(.climb-flag, .climb-way) { will-change: opacity; }
+  & .climb-way { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; fill: var(--trail); }
+  & .climb-flag { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; filter: drop-shadow(0 5px 5px rgba(20, 30, 50, .28)); }
+  & .climb-flag i {
+    position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 62px; border-radius: 2px; background: var(--pole);
+    transform: scaleY(0); transform-origin: 50% 100%; transition: transform .22s var(--ease-out) .14s;
+  }
+  & .climb-flag b {
+    position: absolute; left: 1px; bottom: 34px; padding: 5px 22px 5px 11px; white-space: nowrap;
+    background: var(--flag); color: var(--flag-text); font-size: .95rem; font-weight: 600; line-height: 1.35;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+    transform: scaleX(0); transform-origin: 0 50%; transition: transform .18s var(--ease-in-out);
+  }
+  & .climb-flag.back b { left: auto; right: 1px; padding: 5px 11px 5px 22px; transform-origin: 100% 50%; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); }
+  & .climb-flag:first-of-type b { background: var(--flag-top); }
+  & .climb-flag.up i { transform: none; transition: transform .28s var(--ease-out); }
+  & .climb-flag.up b { transform: none; transition: transform .5s cubic-bezier(.34, 1.45, .5, 1) .16s; }
+  &.arcade .climb-land { image-rendering: pixelated; }
+  &.arcade .climb-way { stroke: var(--trail-bed); stroke-width: 6px; paint-order: stroke; shape-rendering: crispEdges; }
+  &.arcade .climb-flag { filter: none; }
+  &.arcade .climb-flag i { border-radius: 0; box-shadow: 0 0 0 3px var(--trail-bed); }
+  &.arcade .climb-flag b { font-size: 1.35rem; font-weight: 400; line-height: 1.1; clip-path: polygon(0 0, 100% 0, 100% 33%, calc(100% - 6px) 33%, calc(100% - 6px) 67%, 100% 67%, 100% 100%, 0 100%); }
+  &.arcade .climb-flag.back b { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 67%, 6px 67%, 6px 33%, 0 33%); }
+}
+
+@media print {
+  html.climb {
+    & #experience { padding-top: 60px; }
+    & :is(.climb-run, .climb-stage) { display: contents; }
+    & :is(.climb-land, .climb-flags) { display: none; }
+    & #exp-title { padding-top: 0; margin-bottom: 56px; }
+    & .timeline-wrap { margin-top: 0; }
+  }
+}

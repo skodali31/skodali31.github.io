@@ -177,7 +177,6 @@ html:root.arcade {
   & .section-title { font-size: clamp(1.3rem, 3vw, 2.1rem); letter-spacing: 0; text-shadow: 4px 4px var(--pop, var(--blue)); }
   & #experience { --pop: var(--red); }
   & #about { --pop: #1d8f66; }
-  & .rise .w { padding: 0 8px 8px 0; margin: 0 -8px -8px 0; }
   & .work { --g: var(--blue); }
   & .work:nth-child(2) { --g: var(--red); }
   & .work:nth-child(3) { --g: var(--mint); }

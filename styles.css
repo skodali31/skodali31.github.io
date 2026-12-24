@@ -750,21 +750,9 @@ html.dot-button .hero-cta .btn-primary { visibility: hidden; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
 
-/* Section titles: each word rises out of its own mask on first view. */
-.rise .w {
-  display: inline-block; overflow: hidden; vertical-align: top;
-  padding: 0 .04em .14em; margin: 0 -.04em -.14em;
-}
-.rise .wi {
-  display: inline-block; transform: translateY(108%);
-  transition: transform .9s var(--ease-out); transition-delay: calc(var(--i) * 70ms);
-}
-.rise.in .wi { transform: none; }
-
-/* Contact headline letters lean toward the cursor; once that starts the
-   word masks are lifted so the letters are not clipped. */
-.rise .ch { display: inline-block; will-change: transform; }
-.rise.lean .w { overflow: visible; }
+/* Contact headline letters lean toward the cursor. */
+#contact-title .w, #contact-title .ch { display: inline-block; }
+#contact-title .ch { will-change: transform; }
 
 /* Project headline numbers. Each digit is a reel that rolls into place like
    an odometer when the project scrolls into view (script.js). Without JS or
