@@ -813,7 +813,7 @@ sections.forEach((s) => s && spy.observe(s));
   };
   const show = (s, stagger) => {
     light((c, r) => s.moves.some(([dc, dr]) => dc === c - MID && dr === r - MID), stagger);
-    sub.textContent = "from one line of Tempo";
+    sub.textContent = "from one line of code";
   };
   const clear = () => squares.forEach((el) => { el.style.setProperty("--d", "0ms"); el.classList.remove("on"); });
 
@@ -886,7 +886,7 @@ draw by fifty-moves
     letterEl.textContent = who.letter; stand(who.letter);
     l2.innerHTML = mine.length ? mine.map((m) => line("leap", ` (${m})`)).join("\n") : line("", "");
     light((c, r, el) => mine.includes(el.dataset.leap), true);
-    sub.textContent = mine.length ? `from ${["one line", "2 lines", "3 lines"][mine.length - 1]} of Tempo` : "for now";
+    sub.textContent = mine.length ? `from ${["one line", "2 lines", "3 lines"][mine.length - 1]} of code` : "for now";
     hint.hidden = mine.length > 0;
     play.hidden = !mine.length;
     play.firstElementChild.textContent = `Play chess with your ${who.name}`;

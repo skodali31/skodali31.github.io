@@ -17,7 +17,7 @@
   const canvas = document.createElement("canvas");
   canvas.className = "tunnel"; canvas.setAttribute("aria-hidden", "true");
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, failIfMajorPerformanceCaveat: true });
-  const giveUp = () => { html.classList.remove("dive"); canvas.remove(); side.append(...[now, demo]); side.style.cssText = text.style.cssText = ""; window.dive = null; };
+  const giveUp = () => { html.classList.remove("dive"); canvas.remove(); side.prepend(now); side.style.cssText = text.style.cssText = ""; window.dive = null; };
   if (!gl) return giveUp();
 
   const DEPTH = [0, .1, .34, .68, 1.12, 1.7, 2.4], FLOOR = 6, N = 6;
