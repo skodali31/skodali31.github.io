@@ -22,12 +22,12 @@
   // A scene runs from 0 to 1 while a point on its element (at: 0 its top edge,
   // 1 its bottom) travels up the screen between two heights. Near the end of the
   // page, where that point may never get so high, the heights move down to where
-  // it does. What is drawn trails the scroll a little, and takes at least `least`
+  // it does. What is drawn trails the scroll by `lag`, and takes at least `least`
   // seconds however fast the jump. If the scroll stops short past `end`, the
   // scene finishes by itself, and stays so until it is scrolled back that far.
   const list = [];
-  const scene = (el, { from, to, at = 0, least = .5, end = .8, draw }) =>
-    el && list.push({ el, from, to, at, least, end, draw, now: -1 });
+  const scene = (el, { from, to, at = 0, lag = .1, least = .5, end = .8, draw }) =>
+    el && list.push({ el, from, to, at, lag, least, end, draw, now: -1 });
   let raf = 0, last = 0, resting = true, stop = 0;
   const frame = (t) => {
     raf = 0;
@@ -44,7 +44,7 @@
       const away = r.bottom < -H * .5 || r.top > H * 1.5;
       if (s.now < 0 || away || !s.least) s.now = goal;
       else {
-        s.now += clamp((goal - s.now) * (1 - Math.exp(-dt / .1)), -dt / s.least, dt / s.least);
+        s.now += clamp((goal - s.now) * (1 - Math.exp(-dt / s.lag)), -dt / s.least, dt / s.least);
         if (Math.abs(goal - s.now) < .002) s.now = goal; else busy = true;
       }
       s.draw(s.now);
@@ -87,7 +87,7 @@
     across = plain.offsetWidth / PANELS; panels.forEach((el, i) => { el.style.width = across + .6 + "px"; el.firstChild.style.marginLeft = -i * across + "px"; });
   };
   cut();
-  scene(strip, { from: .98, to: .6, at: .5, draw: (p) => {
+  scene(strip, { from: 1, to: .8, at: .5, lag: .045, least: .4, end: .35, draw: (p) => {
     const q = frames(p, 8), a = (1 - q) ** 1.3 * 1.3, w = across * Math.cos(a);     // each panel is this much turned, and so this narrow
     strip.classList.toggle("folded", p < 1); strip.style.setProperty("--deep", Math.sin(a).toFixed(3)); roll.style.setProperty("--paper", Math.min(1, Math.sin(a) * 2.5).toFixed(3));
     roll.style.transform = p < 1 ? `rotateX(${(-42 * smoothed(1 - q)).toFixed(2)}deg) rotateY(${(16 * smoothed(1 - q)).toFixed(2)}deg)` : "";
@@ -101,7 +101,7 @@
   const CREASES = [{ cols: 10, rows: 6, angle: 72, turn: 1 }, { cols: 8, rows: 5, angle: 79, turn: -1 }, { cols: 8, rows: 6, angle: 56, turn: 1 }];
   const maps = [...document.querySelectorAll(".work-media")].map((card, i) => {
     const map = window.foldOut?.(card, CREASES[i % 3]);
-    if (map) scene(card, { from: .98, to: .54, at: .5, least: .8, draw: map.draw });
+    if (map) scene(card, { from: 1.04, to: .8, at: .5, lag: .045, least: .45, end: .35, draw: map.draw });       // flat about when all of it is in view
     return map;
   }).filter(Boolean);
 
