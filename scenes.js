@@ -1,6 +1,5 @@
 // One scroll scene per section, each a different kind of motion. Like the fall
 // into the Tempo demo (dive.js) they follow the scroll both ways:
-//   Projects    each screenshot is a folded map that opens out into its card (fold.js)
 //   Experience  the page becomes a trail map and the mountain on it stands up (climb.js)
 //   About       the skills lie strewn about, then tidy themselves into the card
 //   Contact     the town is dark until its lamps come on, one after another
@@ -67,43 +66,6 @@
       return w;
     });
   };
-
-  // ---- Projects ----
-  // The title is printed on a strip that is folded up like the maps below it:
-  // a row of narrow panels, every other one turned the other way.
-  const strip = $("#work-title"), name = strip.textContent.trim(), PANELS = 8;
-  strip.setAttribute("aria-label", name);
-  strip.innerHTML = `<span class="strip" aria-hidden="true"><span class="plain"></span></span>`;
-  const roll = strip.firstChild, plain = roll.firstChild;
-  plain.textContent = name;
-  const panels = Array.from({ length: PANELS }, () => {
-    const el = document.createElement("i"), word = document.createElement("b");
-    word.textContent = name; el.append(word); roll.append(el);
-    return el;
-  });
-  let across = 0;
-  const cut = () => {
-    roll.classList.remove("long"); roll.classList.toggle("long", plain.offsetWidth > strip.clientWidth + 24);
-    across = plain.offsetWidth / PANELS; panels.forEach((el, i) => { el.style.width = across + .6 + "px"; el.firstChild.style.marginLeft = -i * across + "px"; });
-  };
-  cut();
-  scene(strip, { from: 1, to: .8, at: .5, lag: .045, least: .4, end: .35, draw: (p) => {
-    const q = frames(p, 8), a = (1 - q) ** 1.3 * 1.3, w = across * Math.cos(a);     // each panel is this much turned, and so this narrow
-    strip.classList.toggle("folded", p < 1); strip.style.setProperty("--deep", Math.sin(a).toFixed(3)); roll.style.setProperty("--paper", Math.min(1, Math.sin(a) * 2.5).toFixed(3));
-    roll.style.transform = p < 1 ? `rotateX(${(-42 * smoothed(1 - q)).toFixed(2)}deg) rotateY(${(16 * smoothed(1 - q)).toFixed(2)}deg)` : "";
-    if (p < 1) panels.forEach((el, i) => {
-      const odd = i % 2;
-      el.style.transform = `translate3d(${(i * w).toFixed(2)}px, 0, ${(odd ? across * Math.sin(a) : 0).toFixed(2)}px) rotateY(${((odd ? 1 : -1) * a).toFixed(4)}rad)`;
-      el.style.setProperty("--dim", (Math.sin(a) * (odd ? .62 : .1)).toFixed(3));
-    });
-  } });
-  // How each sheet is creased: like a map, like a board, like a quilt.
-  const CREASES = [{ cols: 10, rows: 6, angle: 72, turn: 1 }, { cols: 8, rows: 5, angle: 79, turn: -1 }, { cols: 8, rows: 6, angle: 56, turn: 1 }];
-  const maps = [...document.querySelectorAll(".work-media")].map((card, i) => {
-    const map = window.foldOut?.(card, CREASES[i % 3]);
-    if (map) scene(card, { from: 1.04, to: .8, at: .5, lag: .045, least: .45, end: .35, draw: map.draw });       // flat about when all of it is in view
-    return map;
-  }).filter(Boolean);
 
   // ---- About ----
   const card = $(".skills"), tags = [...card.querySelectorAll("li")], says = $(".about-text p:last-child");
@@ -274,7 +236,7 @@
   } });
 
   // ---- Keep up with the page ----
-  const measure = () => { cut(); maps.forEach((m) => m.measure()); strew(); hang(); list.forEach((s) => s.now >= 0 && s.draw(s.now)); wake(); };
+  const measure = () => { strew(); hang(); list.forEach((s) => s.now >= 0 && s.draw(s.now)); wake(); };
   addEventListener("scroll", () => {
     resting = false; clearTimeout(stop);
     stop = setTimeout(() => { resting = true; wake(); }, 160);

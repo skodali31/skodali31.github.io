@@ -4,27 +4,6 @@
 :root[data-theme="dark"] { --night: #39406b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --night: #39406b; } }
 
-/* ---------- Projects: folded maps that open out (fold.js) ---------- */
-.work { position: relative; }
-.fold { position: absolute; z-index: 1; pointer-events: none; }
-.arcade .fold { image-rendering: pixelated; }
-.scenes .shot { transition: transform .6s var(--ease-out), opacity .4s var(--ease-out), outline-color .5s; }
-.folded .stack { opacity: 0; }                          /* the real picture takes over once the sheet lies flat */
-.scenes .work .folded .shot { outline-color: transparent; }
-
-/* The title is printed on a strip that is folded up the same way. */
-#work-title.folded { perspective: 1100px; perspective-origin: 20% 50%; filter: drop-shadow(0 calc(var(--deep, 0) * 16px) 9px rgba(35, 32, 60, .2)); }
-.strip { position: relative; display: inline-block; transform-style: preserve-3d; transform-origin: 0 50%; }
-.strip > i { display: none; position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; transform-origin: 0 50%; font-style: normal; background: color-mix(in srgb, var(--surface) calc(var(--paper, 0) * 100%), transparent); }
-.strip > i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--cut-shade), color-mix(in srgb, var(--cut-shade) 62%, #fff)); opacity: var(--dim, 0); mix-blend-mode: multiply; }
-.strip > i:nth-of-type(odd)::after { background: linear-gradient(90deg, #fff, var(--cut-shade)); }
-.strip b { font-weight: inherit; }
-.strip :is(.plain, b) { display: block; white-space: nowrap; padding: .08em .2em .12em; }
-.strip:not(.long) { margin: -.08em -.2em -.12em; }
-.strip.long .plain { white-space: normal; padding: 0; }  /* too long for one line: it just stands there */
-.folded > .strip:not(.long) .plain { visibility: hidden; }
-.folded > .strip:not(.long) > i { display: block; }
-
 /* ---------- About: loose tags that tidy themselves ---------- */
 #about-title .w { display: inline-block; }
 .scenes .skills li { will-change: opacity; }            /* a layer each from the start: Safari would repaint the page as every tag lands */
