@@ -1,10 +1,11 @@
 // One scroll scene per section, each a different kind of motion. Like the fall
 // into the Tempo demo (dive.js) they follow the scroll both ways:
+//   Projects    the sheet lies pressed in low light until the sun comes up (light.js)
 //   Experience  the page becomes a trail map and the mountain on it stands up (climb.js)
 //   About       the skills lie strewn about, then tidy themselves into the card
 //   Contact     the town is dark until its lamps come on, one after another
-// This file drives all of them but Experience, which holds the page for a
-// moment and so keeps its own time. Each title joins in with its own section.
+// This file drives all of them but Projects and Experience, which keep their
+// own time. Each title joins in with its own section.
 // With reduced motion, or without this file, everything is simply finished.
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

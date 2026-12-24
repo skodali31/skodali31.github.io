@@ -1,0 +1,22 @@
+/* First light: the sheet of pressed paper over the projects (light.js).
+   The colours are what the bare paper looks like, in the shade and in the light:
+   first at dusk's end, then with the sun a little higher. After that it is --bg. --wet is how
+   unevenly the ink takes: at night the pictures are so much brighter than the
+   paper that anything uneven looks like dirt. */
+:root {
+  --dusk-shade: #7389b8; --dusk-lit: #f4dfca; --glow: #fffdf8; --gold-shade: #b7c5dc; --gold-lit: #fbecd5; --wet: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --dusk-shade: #090a10; --dusk-lit: #252a37; --glow: #a9b8d4; --gold-shade: #10100f; --gold-lit: #2a2a2e; --wet: .15; }
+}
+:root[data-theme="dark"] { --dusk-shade: #090a10; --dusk-lit: #252a37; --glow: #a9b8d4; --gold-shade: #10100f; --gold-lit: #2a2a2e; --wet: .15; }
+html:root.arcade { --dusk-shade: #0a0626; --dusk-lit: #4a1f6e; --glow: #ff8a5c; --gold-shade: #1a1046; --gold-lit: #8a2f63; }
+
+#work { position: relative; }
+.first-light { position: absolute; z-index: 1; top: 0; bottom: 0; overflow: hidden; overflow: clip; pointer-events: none; contain: strict; }
+.first-light[hidden] { display: none; }
+.first-light canvas { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+.arcade .first-light canvas { image-rendering: pixelated; }
+.work.pressed .stat-num .reel { transition: none; }      /* the number is pressed into the paper, so it has settled before the ink is in */
+.work.pressed .work-media { pointer-events: none; }       /* no tilting under the mouse until its picture is in */
+@media print { .first-light { display: none; } }

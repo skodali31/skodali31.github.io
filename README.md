@@ -16,7 +16,7 @@ Then open http://localhost:8080. The live site is at https://skodali31.github.io
 - `styles.css`: the look. The colours are set at the top; change `--accent` to re-theme
 - `arcade.css`: the optional arcade theme, switched on by the joystick button
 - `script.js`: light/dark and arcade toggles, mobile menu, nav highlighting and fade-in on scroll
-- `opening.js`, `dive.js`, `scenes.js`, `climb.js`, `finish.css`: the motion, in page order: the opening, the fall into the Tempo demo, one scroll animation per section (a paper mountain stands up at the head of Experience, the skills tidy themselves, the lamps come on), and the finish line
+- `opening.js`, `dive.js`, `light.js`, `climb.js`, `scenes.js`, `finish.css`: the motion, in page order: the opening, the fall into the Tempo demo, one scroll animation per section (the projects are pressed into the paper until the sun reaches them, a paper mountain stands up at the head of Experience, the skills tidy themselves, the lamps come on), and the finish line
 
 ## Deploying
 
