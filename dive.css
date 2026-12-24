@@ -9,21 +9,21 @@
    always meets the page it lands on. */
 :root {
   --cut-1: #1f466f; --cut-2: #3b76af; --cut-3: #5b8fc4; --cut-4: #a3c5e6; --cut-5: #eaf1f8; --cut-gold: #f5c063;
-  --cut-floor: #f9e3b4; --cut-glow: #fff3cf; --cut-edge: #ffffff; --cut-shade: #8fa3cb; --cut-warm: #edc288; --nav-h: 80px;
+  --cut-floor: #f9e3b4; --cut-glow: #fff3cf; --cut-edge: #ffffff; --cut-shade: #8fa3cb; --cut-warm: #edc288; --cut-sky: var(--bg); --nav-h: 80px;
 }
 :root[data-theme="dark"] {
   --cut-1: #a9c9ec; --cut-2: #7ba6d6; --cut-3: #4a7bb0; --cut-4: #2f5a88; --cut-5: #223f5f; --cut-gold: #f0b75a;
-  --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66;
+  --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66; --cut-sky: #0f1a2e;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --cut-1: #a9c9ec; --cut-2: #7ba6d6; --cut-3: #4a7bb0; --cut-4: #2f5a88; --cut-5: #223f5f; --cut-gold: #f0b75a;
-    --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66;
+    --cut-floor: #1c1815; --cut-glow: #7a5a2c; --cut-edge: #dfeaf7; --cut-shade: #56648c; --cut-warm: #8c7a66; --cut-sky: #0f1a2e;
   }
 }
 html:root.arcade {
   --cut-1: #35308a; --cut-2: #1d1850; --cut-3: #2f7fd0; --cut-4: #a03a8c; --cut-5: #4dffb0; --cut-gold: #ffd23f;
-  --cut-floor: #0c0a20; --cut-glow: #2a2560; --cut-edge: #fff6e0; --cut-shade: #8a7fc0; --cut-warm: #c98a5a;
+  --cut-floor: #0c0a20; --cut-glow: #2a2560; --cut-edge: #fff6e0; --cut-shade: #8a7fc0; --cut-warm: #c98a5a; --cut-sky: #0c0a20;
 }
 
 html.dive {
@@ -80,18 +80,19 @@ html.dive {
   }
 }
 
-/* The opening: a blank page, and the full stop coming down on it. */
-html.dive.intro .intro-screen { transition: background-color .3s; }
-html.dive .intro-iris { display: none; }
+/* The opening is drawn in the tunnel itself (opening.js). The words and the
+   bar at the top wait for the page to close in around it. */
+html.dive.intro:not(.arcade) .intro-screen { background: var(--cut-sky); }
+html.dive.intro .intro-screen.open { background: none; }
+html.dive:not(.arcade) .intro-screen > *, html.dive .intro-iris { display: none; }
 html.dive.intro:not(.intro-open) .nav { opacity: 0; }
-html.dive.intro .hero-text > :nth-child(3) { animation-delay: .55s; }
-html.dive.intro .hero-text > :nth-child(4) { animation-delay: .65s; }
-html.dive.intro-open .nav { animation: dive-in .6s var(--ease-out) both; }
+html.dive.intro-open .nav { animation: dive-in .5s var(--ease-out) both; }
 html.dive.intro:not(.intro-open) .hero-text > * { animation-play-state: paused; }
-.hop.plunge { position: fixed; }
 
 html.dive.arcade {
   & .tunnel { image-rendering: pixelated; }
   & .hero h1 { white-space: normal; }
   & .dive-hint { font-size: 1.4rem; color: var(--text); }
+  &.intro .intro-screen { place-items: start center; padding-top: 21vh; }   /* the title, clear of the scenery */
+  & .intro-prompt { top: calc(21vh + var(--ns) * 1.9); }
 }

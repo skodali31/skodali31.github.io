@@ -27,10 +27,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
   <link rel="stylesheet" href="arcade.css?v=7" />
   <link rel="stylesheet" href="finish.css?v=4" />
-  <link rel="stylesheet" href="dive.css?v=1" />
+  <link rel="stylesheet" href="dive.css?v=2" />
   <script>
     // Apply saved theme before paint to avoid a flash
     document.documentElement.classList.add("js");
@@ -43,8 +43,10 @@
     // The paper tunnel at the top (dive.js) needs WebGL 2, motion allowed and
     // enough height to land the demo in.
     if (window.WebGL2RenderingContext && matchMedia("(min-width: 900px) and (min-height: 540px), (min-height: 600px)").matches &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.documentElement.classList.add("dive");
+      document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: "assets/cut/rings.webp?v=1" }));
+    }
     // Entry animation: first visit per session only, never with a deep link
     // or reduced motion. The arcade has its own version. Fail-safe removes it if script.js never runs.
     try {
@@ -52,7 +54,7 @@
           !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("intro");
         if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-        setTimeout(() => document.documentElement.classList.remove("intro"), 7000);
+        window.introSafe = setTimeout(() => document.documentElement.classList.remove("intro"), 7000);
       }
     } catch (e) {}
   </script>
@@ -323,7 +325,8 @@
     <p>© <span id="year">2026</span> Sai Kodali</p>
     <a href="#top">Back to top <svg class="i" aria-hidden="true"><use href="#i-up"/></svg></a>
   </footer>
-  <script src="dive.js?v=1"></script>
-  <script src="script.js?v=55"></script>
+  <script src="dive.js?v=2"></script>
+  <script src="opening.js?v=1"></script>
+  <script src="script.js?v=56"></script>
 </body>
 </html>

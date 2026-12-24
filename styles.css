@@ -659,6 +659,7 @@ html.intro .intro-screen.open { background: transparent; }
   box-shadow: 0 0 0 300vmax var(--bg);
 }
 .intro-screen.open .intro-iris { visibility: visible; }
+.intro-screen:not(.set) .intro-name { visibility: hidden; }
 .intro-name {
   position: relative; z-index: 1; margin: 0; white-space: nowrap;
   font-family: var(--serif); font-weight: 600; font-size: min(15vh, 13vw);

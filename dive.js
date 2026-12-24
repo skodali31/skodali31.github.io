@@ -21,7 +21,10 @@
   if (!gl) return giveUp();
 
   const DEPTH = [0, .1, .34, .68, 1.12, 1.7, 2.4], FLOOR = 6, N = 6;
-  const FRAG = `#version 300 es
+  // The opening (opening.js) uses the same shader with the lines marked OPENING
+  // added: there the sheets start out unrolled, as a landscape you stand in.
+  const FRAG = (opening) => `#version 300 es
+  ${opening ? "#define OPENING" : ""}
   precision highp float;
   uniform sampler2D uA, uT;
   uniform vec2 uRes, uS, uM, uL;
@@ -30,10 +33,32 @@
   uniform vec3 uCol[7], uGlow, uEdge, uShade, uWarm, uGold;
   out vec4 o;
   const float D[7] = float[7](${DEPTH.map((d) => d.toFixed(2)).join(",")});
+#ifdef OPENING
+  uniform float uBend, uGround[6], uBig[6], uTravel, uRise, uBlocks, uSoft, uSky, uDim, uReach, uLamps, uStars, uTrail, uRays, uTime, uNameAt, uPop, uStop, uInk, uFoot, uLit;
+  uniform vec4 uSun, uName, uShoot;
+  uniform vec3 uSunCol, uSunLow, uSkyFrom;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  float spring(float t) { return t <= 0. ? 0. : 1. - exp(-5.5 * t) * cos(8.5 * t); }
+  // How far round a sheet goes each way: its two ends come up and meet overhead.
+  float reachUp() { return 3.1416 * (1. + (1. - uBend) * (.6 + .6 * smoothstep(.72, .93, uBend))); }
+  // Where a point is on a sheet that is bent this much (0 flat, 1 a full ring):
+  // along the ground, and up from it.
+  vec2 along(vec2 w, float big, float ground) {
+    vec2 d = (w - vec2(0., ground)) / big;
+    float x = 2. * d.y + uBend * dot(d, d), b = max(uBend, 1e-4);
+    return vec2(atan(b * d.x, 1. + b * d.y) / b, -x / (1. + sqrt(max(0., 1. + uBend * x))));
+  }
+#endif
 
   // Distance to the cut edge of sheet i: above zero there is paper.
   float sheet(int i, vec2 w, float px) {        // px: how much of the sheet one pixel covers
     float k = uOpen[i];
+#ifdef OPENING
+    vec2 g = along(w, uBig[i], uGround[i]);
+    float ends = reachUp() - abs(g.x);
+    if (ends < 0. && uBend < .999) return ends * uBig[i];
+    if (i == 0) { w = max(1e-3, 1. - g.y) * vec2(sin(g.x), cos(g.x)); k = 1.; }   // the page is the ground nearest you
+#endif
     if (i == 0) {                                   // the page itself, torn open
       float t = atan(w.y, w.x), c = 1. - clamp(k, 0., 1.);
       float r = 1. + .034 * sin(3. * t + .6) + .022 * sin(5. * t + 2.) + .004 * sin(31. * t) + .003 * sin(53. * t + 1.);
@@ -41,8 +66,22 @@
       return length(w) - r * k + .02 * step(k, .001);
     }
     if (k < .01) return .12;
+#ifdef OPENING
+    if (uBlocks < 9.) {                             // the arcade loads its level a column at a time
+      float col = floor(g.x * 9.), wait = hash(vec2(col, float(i))) * .7 + float(6 - i) * .1;
+      g.y += 1.6 * (1. - clamp(floor((uBlocks - wait) * 24.) / 7., 0., 1.));
+    } else if (uRise < 9.) {                        // a pop-up book: it stands up in a wave
+      float up = spring(uRise - abs(w.x) * .012 - float(6 - i) * .055);
+      g.y += 1.3 * (1. - min(1., up));
+      if (g.y > 0.) g.y /= max(.05, up);
+    }
+    if (g.y > .7) return -.1;
+    float f = g.x + uTravel / uBig[i] + uRot[i];
+    vec2 q = max(0., 1. - g.y) * vec2(sin(f), cos(f)); k = uBig[i];
+#else
     float c = cos(uRot[i]), s = sin(uRot[i]);
     vec2 q = vec2(w.x * c + w.y * s, w.y * c - w.x * s) / k;
+#endif
     if (max(abs(q.x), abs(q.y)) > 1.13) return .12;
     vec2 at = vec2((i - 1) % 3, (i - 1) / 3);        // five drawings on one picture, three to a row
     float a = textureLod(uA, (q / 2.3 + .5 + at) / vec2(3., 2.), log2(max(1., px / k * 445.))).r;
@@ -67,15 +106,88 @@
   }
   float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453) - .5; }
 
+#ifdef OPENING
+  vec4 letters(vec2 p) {                            // the name, standing in the landscape: ink, blurred
+    vec2 uv = (p - uName.xy) / uName.zw;
+    if (uv.x < 0. || uv.x > 1.) return vec4(0.);
+    float n = floor(textureLod(uT, vec2(uv.x, .5), 0.).b * 25.5 + .5);
+    float up = n > 9.5 ? uStop : spring(uPop - n * .07), glow = 1.;
+    if (uLit > .5) { glow = n > 9.5 ? 1. : smoothstep(0., .5, uPop - n * .09); up = n > 9.5 ? uStop : 1.; }   // by night they light up instead
+    if (up < .01) return vec4(0.);
+    uv.y = uFoot - (uFoot - uv.y) / up;                 // each letter stands up on the baseline
+    return uv.y < 0. || uv.y > 1. ? vec4(0.) : textureLod(uT, uv, 0.) * glow;
+  }
+  vec3 sky(vec2 p, vec2 w) {
+    vec2 c = (p - uSun.xy) / uU;
+    float far = length(c), dist = uCam + D[6];
+    vec3 s = mix(uSkyFrom, uCol[6], uSky);
+    float ray = smoothstep(.47, .53, abs(fract(atan(c.y, c.x) * 14. / 6.2832 + uTime * .06) - .5) * 2.);
+    s = mix(s, uGlow, ray * uRays * exp(-far * .55));
+    s = mix(s, uGlow, exp(-dot(c, c) * dist * dist * 3.) * uSky);
+    if (uStars > 0.) {
+      vec2 g = along(w, 1., mix(uGround[5], 1., uBend));
+      for (int j = 0; j < 2; j++) {
+        float rows = j == 0 ? 34. : 15., row = floor(g.y * rows), every = 1.1 + hash(vec2(row, 3.)) * .9;
+        float x = mod(g.x + uTravel * .3 + hash(vec2(row, float(j))) * 9., every), y = (fract(g.y * rows) - .5) / rows;
+        float r = (j == 0 ? .0045 : .0075) * (uPix > .5 ? 1.6 : 1.), px = dist * uPx / uU;
+        float tail = uTrail * (.4 + .6 * hash(vec2(row, 7.)));
+        float at = length(vec2(max(0., x - tail) + min(0., x - 0.), y));
+        float on = clamp((r - at) / px + .5, 0., 1.) * (tail > .01 ? 1. - .85 * clamp(x / tail, 0., 1.) : 1.);
+        on *= .55 + .45 * sin(uTime * (2. + 3. * hash(vec2(row, 5.))) + row);
+        s = mix(s, uEdge, on * uStars * smoothstep(-.05, .3, g.y));
+      }
+    }
+    // The sun, the moon or the arcade's striped one.
+    float edge = (uSun.z / uU - far) * uU / uPx;
+    float disc = clamp(edge + .5, 0., 1.);
+    vec2 on = (p - uSun.xy) / uSun.z;
+    vec3 face = mix(uSunCol, uSunLow, smoothstep(-1., 1., on.y));
+    if (uPix > .5) disc = step(0., edge) * (on.y > .1 ? step(on.y * .55, fract(on.y * 5.)) : 1.);
+    else if (uLit > .5) {                             // the moon has seas
+      float sea = smoothstep(.36, .3, length(on - vec2(-.3, -.22))) + smoothstep(.24, .19, length(on - vec2(.36, .1))) + smoothstep(.17, .13, length(on - vec2(-.12, .46))) + smoothstep(.11, .08, length(on - vec2(.3, -.48)));
+      face = mix(face, uSunLow * .88, .55 * min(1., sea));
+    }
+    if (uShoot.w > 0.) {                              // a falling star: head, and which way its tail points
+      vec2 q = p - uShoot.xy, dir = vec2(cos(uShoot.z), sin(uShoot.z));
+      float back = dot(q, dir), side = abs(dot(q, vec2(-dir.y, dir.x))), len = uU * .55;
+      s = mix(s, uEdge, uShoot.w * step(0., back) * pow(max(0., 1. - back / len), 2.) * smoothstep(3.2 * (1. - back / len) + .6, 0., side));
+      s = mix(s, uEdge, uShoot.w * smoothstep(9., 2., length(q)));
+    }
+    s = mix(s, mix(s, uSunCol, .5), (1. - disc) * exp(-max(0., far - uSun.z / uU) * 7.) * uSun.w * .7 * smoothstep(.03, .2, uSun.z / uU));
+    return mix(s, face, disc * uSun.w);
+  }
+#endif
+
   void main() {
     vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) * uPx;
     vec3 col = vec3(0.); float a = 0., rem = 1.;
+#ifdef OPENING
+    float reach = mix(uDim, 1., smoothstep(uReach, uReach - .9, length(p - uSun.xy) / uU)), under = 1.;
+#endif
     for (int i = 0; i < 6; i++) {
+#ifdef OPENING
+      if (uInk > 0. && float(i) == uNameAt) {
+        vec4 n = letters(p); float ink = n.r * uInk;
+        float lift = clamp(n.g - letters(p - vec2(2., 3.)).g, 0., 1.);
+        vec3 c = mix(uCol[1] * mix(.45, 1., reach), uEdge, lift * .5);
+        if (ink > 0. && i == 0) {                     // over the dark sheets it takes the light colour, and the other way round
+          float d1 = uCam + D[1], d2 = uCam + D[2];
+          float on = max(step(0., sheet(1, (p - uS) * d1 / uU + uM * D[1], .003)), step(0., sheet(2, (p - uS) * d2 / uU + uM * D[2], .003)));
+          on *= 1. - step(0., sheet(0, (p - uS) * uCam / uU, .003));
+          c = mix(c, uCol[6], on);
+        }
+        col += rem * ink * c; a += rem * ink; rem *= 1. - ink;
+        under = 1. - .38 * letters(p - vec2(.011, .0155) * uName.z).g * uInk;
+      }
+#endif
       float dist = uCam + D[i];
       if (dist < .05) continue;
       vec2 w = (p - uS) * dist / uU + uM * D[i];
       float aa = dist * uPx / uU, d = sheet(i, w, aa) + uPix * .3 * aa * step(1., float(i));
       float cover = uPix > .5 ? step(0., d) : clamp(d / (1.4 * aa) + .5, 0., 1.);
+#ifdef OPENING
+      if (i == 1 && uSoft > 0.) cover = smoothstep(-uSoft, uSoft, d);      // the nearest trees are out of focus
+#endif
       cover *= smoothstep(.05, .2, dist) * (i > 0 ? 1. - uLand : 1.);
       if (i == 0) {
         float edge = cover * (1. - smoothstep(0., 2.2 * aa, d)) * step(.02, uOpen[0]) * (1. - uPix);
@@ -83,36 +195,59 @@
         rem *= 1. - cover * (1. - name(w).r);
       } else if (cover > 0.) {
         float lit = shade(i, w, aa), rim = 1. - smoothstep(.8 * aa, 2.2 * aa, d);
+#ifdef OPENING
+        float gold = i == 2 ? smoothstep(.107, .112, along(w, uBig[2], uGround[2]).y) : 0.;
+#else
         float gold = i == 2 ? 1. - smoothstep(.888, .893, length(w) / max(.01, uOpen[2])) : 0.;   // the runners
+#endif
         vec3 c = mix(uCol[i], uGold, gold) * mix(mix(mix(uShade, vec3(1.), D[i] * .26), uWarm, gold), vec3(1.), lit);
         if (rim > 0. && uPix < .5) {                  // the cut edge catches the light on one side
           float toward = d - sheet(i, w + uL * .025, aa);
           c = mix(c, uEdge, (.12 + .5 * lit) * rim * smoothstep(0., .006, toward));
         }
         c += grain(p * 1.3 + float(i) * 17.) * .022 * (1. - uPix);
+#ifdef OPENING
+        c *= reach * under * mix(vec3(.7, .9, 1.3), vec3(1.), reach);   // the dark is blue
+#endif
         col += rem * cover * c; a += rem * cover; rem *= 1. - cover;
       }
+#ifdef OPENING
+      if (i == 3 && uLamps > 0. && rem > .01) {      // lamplight behind the town's windows
+        vec2 g = along(w, uBig[3], uGround[3]);
+        float on = step(hash(vec2(floor(g.x * 34.), 1.)), uLamps * 1.1) * smoothstep(.3, .1, g.y) * step(-.01, g.y) * step(abs(g.x), reachUp()) * min(1., uLamps * 2.) * smoothstep(1., .6, uBend);
+        col += rem * on * .85 * mix(uGold, uGlow, .15); a += rem * on * .85; rem *= 1. - on * .85;
+      }
+#endif
       if (rem < .004) break;
     }
     float dist = uCam + D[6];
     vec2 w = (p - uS) * dist / uU + uM * D[6];
     float lit = shade(6, w, dist * uPx / uU);
+#ifdef OPENING
+    vec3 c = sky(p, w) * mix(uWarm, vec3(1.), mix(1., lit, smoothstep(.0, 1., uBend))) * under;
+#else
     vec3 c = mix(uCol[6], uGlow, exp(-dot(w, w) * 3.)) * mix(mix(uWarm, vec3(1.), lit), vec3(1.), uLand);
+#endif
     float f = 1. - uLand;
     col += rem * f * c; a += rem * f;
     o = vec4(col, a);
   }`;
   const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, "#version 300 es\nin vec2 v;void main(){gl_Position=vec4(v,0,1);}"));
-  const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-  gl.attachShader(prog, fs); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn("tunnel:", gl.getShaderInfoLog(fs)); return giveUp(); }
-  gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, "v"); gl.vertexAttribPointer(gl.getAttribLocation(prog, "v"), 2, gl.FLOAT, false, 0, 0);
-  const u = new Proxy({}, { get: (t, k) => (t[k] ??= gl.getUniformLocation(prog, k)) });
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const build = (opening) => {                          // starts the work; ready() waits for it
+    const prog = gl.createProgram(), fs = compile(gl.FRAGMENT_SHADER, FRAG(opening));
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, "#version 300 es\nin vec2 v;void main(){gl_Position=vec4(v,0,1);}"));
+    gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "v"); gl.linkProgram(prog);
+    const ready = () => gl.getProgramParameter(prog, gl.LINK_STATUS) || (console.warn("tunnel:", gl.getShaderInfoLog(fs)), false);
+    return { prog, ready, u: new Proxy({}, { get: (t, k) => (t[k] ??= gl.getUniformLocation(prog, k)) }) };
+  };
+  let u;
+  const use = (program) => { gl.useProgram(program.prog); u = program.u; gl.uniform1i(u.uA, 0); gl.uniform1i(u.uT, 1); };
+  const plain = build(false), special = html.classList.contains("intro") && build(true);
+  if (!plain.ready()) return giveUp();
+  use(plain);
   const texture = (unit, source, mips) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, texture[unit] ??= gl.createTexture());
@@ -125,7 +260,6 @@
     if (mips) gl.generateMipmap(gl.TEXTURE_2D);
   };
   [0, 1].forEach((i) => texture(i));                    // solid paper until the drawings arrive
-  gl.uniform1i(u.uA, 0); gl.uniform1i(u.uT, 1);
   stage.prepend(canvas);
 
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -134,6 +268,7 @@
   const inArcade = () => html.classList.contains("arcade");
 
   // ---- Colours, from the theme's own tokens ----
+  let ground;                                           // the sky before anything has happened
   const swab = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const rgb = (value) => { swab.fillStyle = value; swab.fillRect(0, 0, 1, 1); return [...swab.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255); };
   const paint = () => {
@@ -141,6 +276,7 @@
     gl.uniform3fv(u["uCol[0]"], [[0, 0, 0], ...[1, 2, 3, 4, 5].map((i) => get("--cut-" + i)), get("--cut-floor")].flat());
     gl.uniform3fv(u.uGlow, get("--cut-glow")); gl.uniform3fv(u.uShade, get("--cut-shade")); gl.uniform3fv(u.uWarm, get("--cut-warm")); gl.uniform3fv(u.uGold, get("--cut-gold")); gl.uniform3fv(u.uEdge, get("--cut-edge"));
     gl.uniform1f(u.uPix, inArcade() ? 1 : 0);
+    ground = get("--cut-sky");
   };
 
   // The headline's letters (Fraunces 600 at its display size), because a canvas
@@ -158,26 +294,35 @@
   const EM = 2000;
 
   // ---- Where everything is ----
-  let W, H, U, hole, land, fit, px, quality = 1;
+  let W, H, U, hole, land, fit, px, quality = 1, box = null;
+  let world = null;                                     // set while the opening is playing
   const cutName = () => {                               // draw the headline where the page has it
     const r = h1.getBoundingClientRect(), s = stage.getBoundingClientRect(), pad = 24, dpr = Math.min(2, devicePixelRatio || 1) * 1.25;
-    const k = text.style.transform ? 0 : 1; if (!k) return false;
+    if (text.style.transform) return false;
     const c = document.createElement("canvas"), w = r.width + pad * 2, h = r.height + pad * 2;
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const sharp = world ? Math.min(3200 / w, dpr * 2) : dpr;   // the opening shows it much bigger
+    c.width = Math.round(w * sharp); c.height = Math.round(h * sharp);
     const x = c.getContext("2d"), style = getComputedStyle(h1), node = h1.firstChild, range = document.createRange();
     x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
-    x.scale(dpr, dpr); x.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    x.scale(sharp, sharp); x.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const em = parseFloat(style.fontSize) / EM, m = x.measureText("S");
     const sturdier = Math.max(0, 90 - parseFloat(style.fontSize)) * .9;   // the font thickens its letters at small sizes
     x.globalCompositeOperation = "lighter";
+    let foot = .77;
     for (const soft of [false, true]) {
       x.fillStyle = soft ? "#0f0" : "#f00";
-      if (soft) { x.shadowColor = "#0f0"; x.shadowBlur = 7 * dpr; x.shadowOffsetX = 4000 * dpr; }
+      if (soft) { x.shadowColor = "#0f0"; x.shadowBlur = 7 * sharp; x.shadowOffsetX = 4000 * sharp; }
       [...node.data].forEach((ch, i) => {
         range.setStart(node, i); range.setEnd(node, i + 1);
         const b = range.getBoundingClientRect();
         const base = b.top + (b.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
         if (!GLYPHS[ch]) return;
+        if (world && !soft) {                           // which letter this is, so they can stand up one by one
+          foot = (base - r.top + pad) / h;
+          x.fillStyle = `rgb(0 0 ${(ch === "." ? 10 : i) * 10})`;
+          x.fillRect(i ? b.left - r.left + pad : 0, 0, ch === "." ? w : b.width + (i ? 0 : pad), h);
+          x.fillStyle = "#f00";
+        }
         x.save(); x.translate(b.left - r.left + pad - (soft ? 4000 : 0), base - r.top + pad); x.scale(em, -em);
         const shape = new Path2D(GLYPHS[ch]);
         x.fill(shape);
@@ -186,7 +331,8 @@
       });
     }
     texture(1, c, false);
-    gl.uniform4f(u.uBox, r.left - s.left - pad - hole.x, r.top - s.top - pad - hole.y, w, h);
+    box = { x: r.left - s.left - pad, y: r.top - s.top - pad, w, h, foot, pad };
+    gl.uniform4f(u.uBox, box.x - hole.x, box.y - hole.y, w, h);
     return true;
   };
   const nav = document.querySelector(".nav");
@@ -213,6 +359,7 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform1f(u.uU, U); gl.uniform1f(u.uPx, W / canvas.width);
     named = !arcade && cutName();
+    if (world) world = { ...world, uFoot: box?.foot ?? 0 };
     html.classList.toggle("name-cut", named && cut > .5);
     paint(); draw();
   };
@@ -230,9 +377,21 @@
     const go = smooth(0, .62, e), sx = mix(hole.x, land.x, go), sy = mix(hole.y, land.y, go);
     const ease = 1 - smooth(.7, 1, e), mx = mouse.x * ease, my = mouse.y * ease;
     const step = Math.floor(clock * 11) % 16;           // one notch a frame: the zoetrope
+    let U1 = U, x1 = sx, y1 = sy;
+    if (world) {
+      ({ cam, U: U1, x: x1, y: y1 } = world);
+      for (const k of WORLD) gl.uniform1f(u[k], world[k]);
+      gl.uniform1fv(u["uBig[0]"], world.uBig); gl.uniform4fv(u.uName, world.uName); gl.uniform4fv(u.uShoot, world.uShoot);
+      gl.uniform1fv(u["uGround[0]"], world.uGround); gl.uniform3fv(u.uSunCol, world.uSunCol); gl.uniform3fv(u.uSunLow, world.uSunLow); gl.uniform3fv(u.uSkyFrom, world.uSkyFrom ?? ground);
+      const lean = .17 * DEPTH[FLOOR] * U1 / (cam + DEPTH[FLOOR]) * world.uBend, [sunX, sunY, ...sun] = world.uSun;
+      gl.uniform4f(u.uSun, sunX - mx * lean, sunY - my * lean, ...sun);   // follows the mouse once it is the tunnel's own light
+      open.fill(1); cut = world.cut;
+      if (named && cut > .5) html.classList.add("name-cut");
+      gl.uniform1f(u.uU, U1);
+    }
     [0, clock * .012 + e * .5, step * Math.PI / 8 - clock * .05 - e * .4, Math.sin(clock * .25) * .05 + e * .16, -clock * .02 - e * .7, clock * .03 + e * .9]
       .forEach((r, i) => (rot[i] = r + spin[i]));
-    gl.uniform2f(u.uS, sx, sy); gl.uniform2f(u.uM, mx * .17, my * .17); gl.uniform2f(u.uL, -.12 - mx * .12, -.17 - my * .12);
+    gl.uniform2f(u.uS, x1, y1); gl.uniform2f(u.uM, mx * .17, my * .17); gl.uniform2f(u.uL, -.12 - mx * .12, -.17 - my * .12);
     gl.uniform1f(u.uCam, cam); gl.uniform1f(u.uLand, smooth(.62, .97, e));
     gl.uniform1f(u.uText, named ? cut : 0);
     gl.uniform1fv(u["uOpen[0]"], open); gl.uniform1fv(u["uRot[0]"], rot);
@@ -246,20 +405,22 @@
       text.style.transform = e ? `translate(${sx - hole.x * k}px, ${sy - hole.y * k}px) scale(${k})` : "";
       text.style.opacity = e ? smooth(.32, .7, cam) : "";
     }
-    hint.style.opacity = open[0] < .9 ? 0 : 1 - smooth(0, .1, e);
+    hint.style.opacity = open[0] < .9 || world ? 0 : 1 - smooth(0, .1, e);
     const dist = cam + DEPTH[FLOOR], k = mix(fit, 1, smooth(.35, 1, e)) / dist;
-    const fx = sx - mx * .17 * DEPTH[FLOOR] * U / dist, fy = sy - my * .17 * DEPTH[FLOOR] * U / dist;
+    const fx = x1 - mx * .17 * DEPTH[FLOOR] * U / dist, fy = y1 - my * .17 * DEPTH[FLOOR] * U / dist;
     side.style.transform = e > .999 ? "" : `translate(${fx - land.x}px, ${fy - land.y}px) scale(${k})`;
-    side.style.opacity = open[5] < .5 ? 0 : "";
+    side.style.opacity = world ? world.demo : open[5] < .5 ? 0 : "";
     side.style.pointerEvents = stage.style.cursor = "";
     if (e < .8) { side.style.pointerEvents = "none"; if (e < .3) stage.style.cursor = "pointer"; }
     if (now.parentNode === side) now.style.opacity = e > .97 ? "" : smooth(.72, .97, e);
   };
 
+  const WORLD = ["uBend", "uTravel", "uRise", "uBlocks", "uSoft", "uSky", "uDim", "uReach", "uLamps", "uStars", "uTrail", "uRays", "uTime", "uNameAt", "uPop", "uStop", "uInk", "uFoot", "uLit"];
+
   let slow = 0, drawn = 0;
   const frame = (t) => {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    if (!seen) return;
+    if (!seen || !window.dive) return;
     requestAnimationFrame(frame);
     clock += dt;
     const to = target(), pull = 1 - Math.exp(-dt * 14);
@@ -292,27 +453,35 @@
     const t0 = performance.now(), tick = () => { const t = clamp((performance.now() - t0) / ms); fn(t); t < 1 && !over ? requestAnimationFrame(tick) : done(); };
     tick();
   });
-  const spring = (t) => 1 - Math.exp(-6.2 * t) * Math.cos(9.5 * t) * (1 - t);
   let over = false;
-  const showAll = () => { over = true; open.fill(1); spin.fill(0); cut = 1; html.classList.toggle("name-cut", named); };
+  const showAll = () => { over = true; stopPlaying(); open.fill(1); spin.fill(0); cut = 1; html.classList.toggle("name-cut", named); };
   const shut = () => { over = false; open.fill(0); cut = 0; html.classList.remove("name-cut"); };
-  const openSheet = (i, ms = 1050) => run(ms, (t) => {
-    if (over) return;
-    open[i] = spring(t); spin[i] = i ? (i % 2 ? 1 : -1) * 1.1 * (1 - t) ** 3 : 0;
-  });
-  const cutText = () => run(650, (t) => { if (!over) { cut = t; if (t >= .5) html.classList.toggle("name-cut", named); } });
+
+  // Plays an opening: scene(t) says what the world looks like t milliseconds in.
+  // It has to end on the ordinary view, which then takes over. Resolves to
+  // whether it got there.
+  const play = async (length, scene) => {
+    if (over || !special || !special.ready()) return false;
+    draw();                                             // wakes the ordinary shader up now rather than at the end
+    world = scene(0); use(special); measure(); world = scene(0); draw();
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);   // the first picture is slow: start the clock after it
+    await run(length, (t) => { if (!over) world = scene(t * length); });
+    if (over) return false;
+    spin.fill(world.uTravel, 1);                        // the rings stay where the journey left them
+    cut = 1; stopPlaying();
+    return true;
+  };
+  const stopPlaying = () => { if (!world) return; world = null; use(plain); open.fill(1); measure(); };
+  const view = () => ({ W, H, U, hole, box });
 
   window.dive = {
-    showAll, shut, openSheet, cutText,
-    /** Where the hole is on screen, and how big a sheet at each depth looks. */
-    hole: () => ({ x: hole.x, y: hole.y + stage.getBoundingClientRect().top, U }),
-    depth: DEPTH,
+    showAll, play, view,
   };
 
   const rings = new Image();
   window.dive.ready = new Promise((ok) => {
-    rings.onload = () => { texture(0, rings, true); draw(); ok(); };
-    rings.onerror = () => { giveUp(); ok(); };
+    rings.onload = () => { texture(0, rings, true); draw(); ok(true); };
+    rings.onerror = () => { giveUp(); ok(false); };
   });
   rings.src = "assets/cut/rings.webp?v=1";
   if (html.classList.contains("intro")) shut();
@@ -324,10 +493,10 @@
   let was = "";
   addEventListener("resize", () => {
     if (!window.dive) return;
-    if (!room.matches) return giveUp();
+    if (!room.matches) { over = true; return giveUp(); }
     const is = [stage.clientWidth, stage.clientHeight, devicePixelRatio, inArcade()].join();
     if (is !== was) { was = is; measure(); }
   });
   new MutationObserver(() => { if (window.dive) { paint(); draw(); } }).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { paint(); draw(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (window.dive) { paint(); draw(); } });
 })();
