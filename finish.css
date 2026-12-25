@@ -1,4 +1,4 @@
-/* The last stretch of the 5K */
+/* The foot of the page: contact, the race bib and the town behind them */
 #contact {
   --town: url("assets/day.jpg");
   --ink: #122e4c;
@@ -6,13 +6,12 @@
   --seal: #ac3024;
   --checks: repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0 / 16px 16px;
   margin-top: var(--space-section);
-  padding-top: 48px;
+  padding-block: 48px max(235px,min(33.333vw,40svh));                          /* room below for the town */
   position:relative;
   isolation:isolate;
   background:linear-gradient(transparent,var(--bg) 26%);
 }
-/* The panorama spans the contact copy and bib. The foreground alone
-   uses the race track dimensions, so the runner never shifts with the art. */
+/* The panorama spans the contact copy and bib. */
 #contact::before {
   content:"";
   position:absolute;
@@ -77,29 +76,6 @@ html.arcade #contact { --town:url("assets/pixel.jpg"); --ink:#17122e; }
 .arcade #contact .bib-no { font:400 12cqi/1 var(--serif); }
 .arcade #contact .bib :is(dt,dd) { font:400 5.2cqi/1.05 var(--sans); }
 .arcade #contact .stamp { font:400 4cqi/1.25 var(--serif); }
-.campus {
-  position:relative; overflow:hidden; --gate:80%; height:max(235px,min(33.333vw,40svh));
-  pointer-events:none;
-}
-.arch {
-  position:absolute; bottom:5%; left:var(--gate); width:clamp(108px,15vw,240px); height:50%;
-  border-inline:5px solid #452719; color:#fff7dc; transform:translateX(-50%);
-  filter:drop-shadow(1px 2px 1px #21111c88);
-}
-.arch span {
-  display:flex; align-items:center; gap:5%; justify-content:space-between; margin-top:5%;
-  background:#ab3026; border-block:3px solid; font:700 clamp(15px,2vw,36px)/1.5 var(--serif); text-transform:uppercase;
-}
-.arcade .arch span { font:400 clamp(10px,1.3vw,28px)/2.3 var(--serif); }
-.arch span::before,.arch span::after { content:""; flex:1; height:1.5em; background:var(--checks),#13213a; }
-.arch i { position:absolute; top:64%; left:0; width:51%; background:#fff4ce; height:5%; transform-origin:left; }
-.arch i+i { left:auto; right:0; transform-origin:right; }
-.finisher { position:absolute; bottom:4%; left:0; width:100%; height:29%; filter:drop-shadow(0 2px 1px #18142785); }
-#contact .finisher svg { width:auto; height:100%; left:0; bottom:0; transform:translateX(-50%); --text:#102c49; stroke:#fff5d9; }
-#contact .finisher .body { stroke:#153352; stroke-width:3; }
-#contact .finisher .snail { height:62%; --accent:#ffd04d; --on-accent:#302837; }
-.arcade #contact .finisher svg { stroke:none; }
-.race.done.arrived:not(.swapping) .runner-pos > svg { opacity:0; }
 .footer {
   max-width:none; padding-inline:max(20px,calc(50% - 520px)); position:relative; padding-block:16px; min-height:76px;
   color:#fffaf0; text-shadow:0 1px 3px #131126;
@@ -122,7 +98,6 @@ html:root .footer a { color:inherit; min-height:44px; }
   }
 }
 @media(max-width:520px) {
-  .campus { --gate:73%; }
   #contact .socials { gap:12px; }
   #contact .results-do { gap:8px; }
   #contact .results-do .btn { padding:8px; }
@@ -131,21 +106,8 @@ html:root .footer a { color:inherit; min-height:44px; }
   #contact .bib :is(dt,dd) { font-size:3.85cqi; }
   .arcade #contact .bib :is(dt,dd) { font-size:5.2cqi; }
 }
-#contact .posted:not(.crossed) .stamp { opacity:0; scale:2; transition:none; }
-#contact .posted:not(.crossed) .bib { animation:none; }
-#contact .crossed .stamp { transition-delay:0s; }
-#contact .crossed .bib { animation-delay:.2s; }
-html:not(.arcade) #contact .finisher .runner,
-html.arcade #contact .finisher .athlete,
-html.quiet #contact .finisher .athlete { display:none; }
-#contact .finisher .athlete {
-  position:absolute; stroke:#ffc08c; overflow:visible;
-  filter:drop-shadow(1px 1px 0 #142a49) drop-shadow(-1px -1px 0 #142a49);
-}
-#contact .finisher .runner { shape-rendering:crispEdges; }
-#contact .finisher .snail { --text:#fff4c7; }
 @media(min-width:900px) {
-  .arcade .campus { height:max(215px,min(33vw,35svh)); }
+  .arcade #contact { padding-bottom:max(215px,min(33vw,35svh)); }
   #contact .results { gap:21px; }
   #contact .verdict { font-size:1.05rem; }
   .arcade #contact .verdict { font-size:1.35rem; }
@@ -162,6 +124,5 @@ html:not(.arcade) #contact .pin:nth-child(-n+2)::before {
   background:linear-gradient(#72582b,#ffedbe,#845a25); border-radius:50%;
 }
 @media (max-width:520px) {
-  #contact .finisher { height:25%; }
   #contact .results-do .btn { min-height:44px; }
 }

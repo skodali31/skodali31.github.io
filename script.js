@@ -170,19 +170,15 @@ themeToggle.addEventListener("click", () => {
   frames.yank1 = draw(runner, ["........rrrr...", ".......rrrrrr..", ".......hhssks..", "..bbbb..sssss..", ".bbbybbssssssss", ".bbbybb........", ".ddddddsssw....", "..ddddddsssw..."], -12, -22);
   frames.yank2 = draw(runner, ["........rrrr...", ".......rrrrrr..", ".......hhssks.s", "..bbbb..ssssss.", ".bbbybbssss....", ".bbbybb...sssw.", ".dddddddss.....", "..dddddsssw...."], -12, -22);
   const CYCLE = ["reach", "pass1", "cross", "pass2"];
-  const shown = new WeakMap();
-  race.sprite = (ph, amp, target = frames) => {                          // amp: 0 standing, 1 running, -1 on the hook
+  let shown;
+  race.sprite = (ph, amp) => {                                          // amp: 0 standing, 1 running, -1 on the hook
     const name = amp < 0 ? (Math.floor(ph) % 2 ? "yank1" : "yank2")
       : amp < 0.35 ? "stand" : CYCLE[Math.floor(ph / (Math.PI / 2)) % 4];
-    if (name === shown.get(target)) return;
-    shown.set(target, name);
-    Object.entries(target).forEach(([k, g]) => (g.style.visibility = k === name ? "" : "hidden"));
+    if (name === shown) return;
+    shown = name;
+    Object.entries(frames).forEach(([k, g]) => (g.style.visibility = k === name ? "" : "hidden"));
   };
   race.sprite(0, 0);
-  const scene = document.querySelector(".finisher");
-  scene.append(runner.cloneNode(true));
-  const copies = scene.querySelectorAll(".runner .px");
-  scene.frames = Object.fromEntries(Object.keys(frames).map((key, i) => [key, copies[i]]));
 
   // His mute button, redrawn to match: same parts, same class names, so the
   // bars drop and the lock snaps on exactly as they do in the other themes.
@@ -1617,56 +1613,6 @@ draw by fifty-moves
     requestAnimationFrame(step);
   };
   const whole = (n) => Math.round(n).toLocaleString("en-US");
-  // Use the same stride and pixel frames as the header, independently of scrolling.
-  const actor = document.querySelector(".finisher");
-  const ribbon = document.querySelectorAll(".arch i");
-  actor.append(race.querySelector(".snail").cloneNode(true));
-  const athlete = actor.querySelector(".athlete");
-  const limbs = athlete.querySelectorAll(".limb");
-  function stride(phase, power) {
-    race.sprite(phase, power, actor.frames);
-    const step = Math.sin(phase) * power;
-    actor.style.setProperty("--crawl", 1 - .18 * Math.abs(step));
-    athlete.style.translate = "0 " + (-4 * Math.abs(step)) + "%";
-    // Opposite arms and legs swing together, then both hands rise in celebration.
-    limbs.forEach(limb => {
-      const side = Number(limb.dataset.side);
-      const leg = limb.classList.contains("leg");
-      const swing = side * step;
-      const angle = leg
-        ? -35 * swing - 16 * power + side * 14 * (1 - power)
-        : 48 * swing + 24 * power + side * 127 * (1 - power);
-      limb.setAttribute("transform", "rotate(" + angle + (leg ? " 32 54)" : " 35 27)"));
-      const bend = leg ? power * (38 - 25 * swing) : -85 * power + side * 17 * (1-power);
-      limb.lastElementChild.setAttribute("transform", "rotate(" + bend + (leg ? " 32 74)" : " 35 42)"));
-    });
-  }
-  let frame;
-  function crossLine() {
-    const start = performance.now();
-    const snail = root.classList.contains("quiet");
-    const duration = snail ? 3600 : 1550;
-    const gate = parseFloat(getComputedStyle(actor).getPropertyValue("--gate"));
-    const draw = now => {
-      const t = still.matches ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
-
-      const x = gate - 57 + 68 * t;
-      actor.style.opacity = Math.min(1, t * 14);
-      actor.style.transform = 'translateX(' + x + '%)';
-      stride((now - start) / (snail ? 170 : 65), Math.min(1, (1-t)*10));
-      const split = Math.max(0, Math.min(1, (x - gate) / 5));
-      ribbon.forEach((el, i) => {
-        el.style.transform = 'rotate(' + (i ? -1 : 1) * split * 68 + 'deg)';
-        el.style.opacity = 1 - split * .85;
-      });
-      if (split && !box.classList.contains("crossed")) box.classList.add("crossed");
-      if (t < 1) frame = requestAnimationFrame(draw);
-    };
-    race.classList.add("arrived");
-    actor.hidden = false;
-    draw(start);
-  }
-  actor.hidden = true;
   const finish = () => {
     tick();
     run.over = true;
@@ -1676,7 +1622,6 @@ draw by fifty-moves
     roll(cell("pokes"), run.pokes, whole, 360);
     verdict.textContent = opinion();
     box.classList.add("posted");
-    crossLine();
     tools.inert = false;
   };
 
@@ -1704,11 +1649,7 @@ draw by fifty-moves
     const home = () => {                                // back on the start line first
       if (scrollY > 4) return requestAnimationFrame(home);
       reset(); trail = [];
-      cancelAnimationFrame(frame);
-      actor.hidden = true;
-      race.classList.remove("arrived");
-      ribbon.forEach(el => el.removeAttribute("style"));
-      box.classList.remove("posted", "crossed");
+      box.classList.remove("posted");
       tools.inert = true;
       verdict.textContent = WAITING;
       Object.entries(BLANK).forEach(([k, v]) => (cell(k).textContent = v));
