@@ -73,7 +73,7 @@ const switchTheme = (from, apply, pixels = false) => {
 const setArcade = (on) => {
   const LINE = innerHeight * 0.35;
   const top = scrollY < 40, end = scrollY > root.scrollHeight - innerHeight - 40;
-  const here = [...document.querySelectorAll(".hero, .work, .climb .climb-run, .timeline > li, .about-grid, .contact-card, .results")]
+  const here = [...document.querySelectorAll(".hero, .work, #setup, .climb .climb-run, .timeline > li, .about-grid, .contact-card, .results")]
     .filter((el) => el.getBoundingClientRect().top <= LINE).pop();
   const was = here?.getBoundingClientRect();
   root.style.overflowAnchor = "none";                  // or the browser corrects for it a second time
@@ -81,9 +81,14 @@ const setArcade = (on) => {
   try { on ? localStorage.setItem("arcade", "1") : localStorage.removeItem("arcade"); } catch (e) {}
   labelThemes();
   if (here && !top) {
-    const now = here.getBoundingClientRect();
     const into = Math.min(1, (LINE - was.top) / was.height);
-    scrollTo({ top: end ? root.scrollHeight : scrollY + now.top + into * now.height - LINE, behavior: "instant" });
+    const hold = () => {
+      const now = here.getBoundingClientRect();
+      scrollTo({ top: end ? root.scrollHeight : scrollY + now.top + into * now.height - LINE, behavior: "instant" });
+    };
+    hold();
+    const at = scrollY;
+    document.fonts?.ready.then(() => { if (Math.abs(scrollY - at) < 2) hold(); });       // the first time, the arcade's fonts arrive late and move things
   }
   requestAnimationFrame(() => requestAnimationFrame(() => (root.style.overflowAnchor = "")));
   dispatchEvent(new Event("restyle"));

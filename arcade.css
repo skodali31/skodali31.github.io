@@ -184,6 +184,7 @@ html:root.arcade {
 
   /* ---- Projects: each screenshot in its own cabinet ---- */
   & .section-title { font-size: clamp(1.3rem, 3vw, 2.1rem); letter-spacing: 0; text-shadow: 4px 4px var(--pop, var(--blue)); }
+  & #setup { --pop: #b8860b; }
   & #experience { --pop: var(--red); }
   & #about { --pop: #1d8f66; }
   & .work { --g: var(--blue); }
@@ -234,6 +235,24 @@ html:root.arcade {
   & .at { font-size: 1.3rem; font-weight: 400; color: var(--blue); }
   & .timeline p:not(.when) { line-height: 1.22; }
 
+  /* ---- Setup: the brain on a screen (its colours are in brain.css) ---- */
+  & .brain-window { box-shadow: 0 -4px var(--blue), 0 4px var(--blue), -4px 0 var(--blue), 4px 0 var(--blue); }
+  & .brain-window::after { box-shadow: none; }
+  & .brain-window .section-title { font-size: 1.35rem; max-width: 13em; }
+  & .brain-parts h3 { font-size: 1.05rem; line-height: 1.5; color: var(--blue); }
+  & .brain-parts p { font-size: 1.5rem; line-height: 1.25; }
+  & .brain-parts strong { font-weight: 400; color: var(--accent); }
+  & .brain-names span { font-size: .72rem; font-weight: 400; }
+  & .brain-names .two b { width: 14.5em; }
+  & .brain-art img { content: url("assets/brain-arcade.png?v=1"); image-rendering: pixelated; }
+  @media (max-width: 759px) {
+    & .brain-window .section-title { font-size: 1rem; }
+    & .brain-parts h3 { font-size: .9rem; }
+    & .brain-parts p { font-size: 1.35rem; line-height: 1.2; }
+    & .brain-names span { font: 400 clamp(1rem, 5vw, 1.2rem)/.9 var(--sans); }
+    & .brain-names .two b { width: 6.2em; }
+  }
+
   /* ---- About ---- */
   & .about-text p { font-size: 1.45rem; line-height: 1.25; }
   & .ascii { --e: #1d8f66; }
@@ -275,17 +294,17 @@ html:root.arcade {
   & .stamp { right: 10px; top: 60px; background: var(--screen); font: 400 .6rem/1.2 var(--serif); letter-spacing: 0; rotate: -6deg; }
 
   /* ---- Small screens ---- */
-  @media (min-width: 721px) and (max-width: 860px) {
+  @media (min-width: 821px) and (max-width: 940px) {
     & .nav-inner { gap: 12px; }
     & .logo { font-size: .8rem; }
     & .nav-links a { padding-inline: 10px; }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 820px) {
     & .nav-inner { gap: 13px; }
     & .nav .nav-links { top: 76px; padding: 4px; box-shadow: 0 -3px var(--e), 0 3px var(--e), -3px 0 var(--e), 3px 0 var(--e); }
     & .nav-links a { padding: 10px 16px; }
-    & .contact-card { padding-inline: 34px; }
   }
+  @media (max-width: 720px) { & .contact-card { padding-inline: 34px; } }
   @media (max-width: 480px) {
     & .nav-inner { padding-inline: 16px; gap: 10px; }
     & .logo { font-size: .68rem; }

@@ -27,11 +27,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=54" />
-  <link rel="stylesheet" href="arcade.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=55" />
+  <link rel="stylesheet" href="arcade.css?v=10" />
   <link rel="stylesheet" href="finish.css?v=4" />
   <link rel="stylesheet" href="dive.css?v=3" />
   <link rel="stylesheet" href="climb.css?v=1" />
+  <link rel="stylesheet" href="brain.css?v=1" />
   <link rel="stylesheet" href="scenes.css?v=2" />
   <link rel="stylesheet" href="light.css?v=1" />
   <script>
@@ -43,11 +44,11 @@
       if (localStorage.getItem("arcade")) document.documentElement.classList.add("arcade");
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
-    // The paper tunnel at the top (dive.js) and the paper mountain at Experience
-    // (climb.js) need WebGL 2, motion allowed and enough height.
+    // The paper tunnel at the top (dive.js), the brain in Setup (brain.js) and the
+    // paper mountain at Experience (climb.js) need WebGL 2, motion allowed and enough height.
     if (window.WebGL2RenderingContext && matchMedia("(min-width: 900px) and (min-height: 540px), (min-height: 600px)").matches &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("dive", "climb");
+      document.documentElement.classList.add("dive", "brain", "climb");
       document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: "assets/cut/rings.webp?v=1" }));
     }
     // Entry animation: first visit per session only, never with a deep link
@@ -85,6 +86,7 @@
         <button class="menu-toggle glass" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links glass" id="nav-links">
           <li><a href="#work">Projects</a></li>
+          <li><a href="#setup">Setup</a></li>
           <li><a href="#experience">Experience</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#contact">Contact</a></li>
@@ -193,7 +195,7 @@
           </div>
         </article>
 
-        <article class="work tint-sky">
+        <article class="work tint-sky" id="patternly">
           <a class="work-media" href="https://d1gzfqnjgnrior.cloudfront.net/?ref=portfolio" tabindex="-1" aria-hidden="true">
             <span class="stack"><span class="sheet s2"></span><span class="sheet s1"></span><span class="shot"><img src="assets/projects/patternly-800.jpg?v=3" width="800" height="500" loading="lazy" decoding="async" alt="" /><span class="glare"></span></span></span>
             <span class="cta">Try the demo <svg class="i"><use href="#i-ur"/></svg></span>
@@ -211,6 +213,49 @@
         </article>
       </div>
       <p class="more"><a href="https://github.com/skodali31">More on my GitHub <svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a></p>
+    </section>
+
+    <section id="setup" class="section" aria-labelledby="setup-title">
+      <div class="brain-run"><div class="brain-stage"><div class="brain-window">
+        <h2 class="section-title" id="setup-title">My Claude Code setup</h2>
+        <div class="brain-art" aria-hidden="true">
+          <img src="assets/brain.webp?v=1" width="1000" height="1033" alt="" loading="lazy" />
+          <div class="brain-names">
+            <span class="side" style="--x:606;--y:868"><b>cmux</b></span>
+            <span class="up wl" style="--x:262;--y:268;--far:244;--wide:200"><b>gstack</b></span>
+            <span class="up" style="--x:622;--y:176;--far:152;--slide:-95%"><b>pstack</b></span>
+            <span class="down wl" style="--x:396;--y:524;--far:116;--wide:160"><b>Agent Reach</b></span>
+            <span class="up wr" style="--x:828;--y:336;--far:312;--wide:97;--slide:-78%"><b>Playwright</b></span>
+            <span class="down two" style="--x:664;--y:600;--far:118;--slide:-7px"><b>AWS skills and MCP server</b></span>
+          </div>
+        </div>
+        <ol class="brain-parts">
+          <li>
+            <h3>cmux</h3>
+            <p>I work in cmux, a Mac terminal made for running several coding agents side by side. Each task gets its own tab, and it lights up when Claude needs an answer, so I can move between projects without checking on every session.</p>
+          </li>
+          <li>
+            <h3>gstack</h3>
+            <p>gstack, the open-source setup from Y Combinator CEO Garry Tan, is how I <strong>start and finish a feature</strong>. Before any code is written, I have it challenge the idea and settle the design. Once the code is done, it reviews my changes for bugs the tests would miss and opens the pull request.</p>
+          </li>
+          <li>
+            <h3>pstack</h3>
+            <p>pstack, the skill set Lauren Tan built from her daily work as an engineer at Cursor, is for <strong>the hard part in the middle</strong>. I use it to trace how existing code works before I change it, compare a few designs when the right one isn't obvious, and make Claude prove a fix works before I accept it.</p>
+          </li>
+          <li>
+            <h3>Agent Reach</h3>
+            <p>Agent Reach is for <strong>research</strong>. When the best answer is in a YouTube video, a Reddit thread or a post on X, Claude can read it directly.</p>
+          </li>
+          <li>
+            <h3>Playwright</h3>
+            <p>Playwright is <strong>the last check</strong>. Claude opens the page in a real browser, clicks through it and catches what's broken before I ship.</p>
+          </li>
+          <li>
+            <h3>AWS skills and MCP server</h3>
+            <p>AWS skills and MCP server help with <strong>deployment</strong>. Claude can look up current AWS guidance instead of relying on memory, which I use for <a href="#patternly">Patternly</a>, my live app on AWS.</p>
+          </li>
+        </ol>
+      </div></div></div>
     </section>
 
     <section id="experience" class="container section" aria-labelledby="exp-title">
@@ -337,8 +382,9 @@
   <script src="dive.js?v=3"></script>
   <script src="opening.js?v=1"></script>
   <script src="light.js?v=1"></script>
+  <script src="brain.js?v=1" onerror="document.documentElement.classList.remove('brain')"></script>
   <script src="climb.js?v=1" onerror="document.documentElement.classList.remove('climb')"></script>
   <script src="scenes.js?v=3"></script>
-  <script src="script.js?v=58"></script>
+  <script src="script.js?v=59"></script>
 </body>
 </html>
