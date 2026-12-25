@@ -1,16 +1,16 @@
 /* First light: the sheet of pressed paper over the projects (light.js).
    The colours are what the bare paper looks like, in the shade and in the light:
-   first at dusk's end, then with the sun a little higher. After that it is --bg. --wet is how
+   first at dusk, in the site's denim blues, then at dawn. After that it is --bg. --wet is how
    unevenly the ink takes: at night the pictures are so much brighter than the
    paper that anything uneven looks like dirt. */
 :root {
-  --dusk-shade: #7389b8; --dusk-lit: #f4dfca; --glow: #fffdf8; --gold-shade: #b7c5dc; --gold-lit: #fbecd5; --wet: 1;
+  --dusk-shade: #2f5d8a; --dusk-lit: #8fb6de; --glow: #eaf1f8; --dawn-shade: #7ba6d6; --dawn-lit: #cfdff0; --wet: 1;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --dusk-shade: #090a10; --dusk-lit: #252a37; --glow: #a9b8d4; --gold-shade: #10100f; --gold-lit: #2a2a2e; --wet: .15; }
+  :root:not([data-theme="light"]) { --dusk-shade: #0f1a2e; --dusk-lit: #2a4d78; --glow: #a9c9ec; --dawn-shade: #142a49; --dawn-lit: #223f5f; --wet: .15; }
 }
-:root[data-theme="dark"] { --dusk-shade: #090a10; --dusk-lit: #252a37; --glow: #a9b8d4; --gold-shade: #10100f; --gold-lit: #2a2a2e; --wet: .15; }
-html:root.arcade { --dusk-shade: #0a0626; --dusk-lit: #4a1f6e; --glow: #ff8a5c; --gold-shade: #1a1046; --gold-lit: #8a2f63; }
+:root[data-theme="dark"] { --dusk-shade: #0f1a2e; --dusk-lit: #2a4d78; --glow: #a9c9ec; --dawn-shade: #142a49; --dawn-lit: #223f5f; --wet: .15; }
+html:root.arcade { --dusk-shade: #0a0626; --dusk-lit: #4a1f6e; --glow: #ff8a5c; --dawn-shade: #1a1046; --dawn-lit: #8a2f63; }
 
 #work { position: relative; }
 .first-light { position: absolute; z-index: 1; top: 0; bottom: 0; overflow: hidden; overflow: clip; pointer-events: none; contain: strict; }

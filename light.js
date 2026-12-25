@@ -20,8 +20,8 @@
   const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
   const TURN = 1.12;                                       // where the shadows fall: this far (radians) below straight right
-  const SLOW = 1.8, QUICK = .8;                            // seconds for one project's sunrise: by itself, and at the least when scrolled through
-  const START = .56, PEEK = .78;                           // how far up the screen (1 is its bottom) a project is when its sun rises, and when it does if the scroll stops there
+  const SLOW = .9, QUICK = .45;                            // seconds for one project's sunrise: by itself, and at the least when scrolled through
+  const START = .88, PEEK = .96;                           // how far up the screen (1 is its bottom) a project is when its sun rises, and when it does if the scroll stops there
   const LAG = .5;                                          // how much later the light gets to the bottom of a project than to its top
   const REACH = 230;                                       // the longest shadow, in CSS pixels
 
@@ -76,7 +76,7 @@
   precision highp float;
   in vec2 vAt; in float vDay; out vec4 o;
   uniform sampler2D uRelief, uGrain; uniform vec4 uMap, uView; uniform float uPix, uTile, uWet;
-  uniform vec3 uPaper, uDuskShade, uDuskLit, uGlow, uGoldShade, uGoldLit;` + SLOPE + `
+  uniform vec3 uPaper, uDuskShade, uDuskLit, uGlow, uDawnShade, uDawnLit;` + SLOPE + `
   void main() {
     vec2 at = uPix > .5 ? (floor(gl_FragCoord.xy) + .5) * vec2(3., -3.) + vec2(0., uView.y + uView.z) : vAt, q = (at - uMap.xy) / uMap.zw;
     float day = clamp(vDay, 0., 1.), left = 1. - day;
@@ -88,8 +88,8 @@
     float grit = uPix > .5 ? 0. : slope(g.r, 1.) * .024;
     float r = max(0., 1. + (slope(m.r, 3.) + grit) / sun.x + slope(m.g, 1.) / sun.y) * open.x * open.y;
     r *= mix(1., 1.06 - .24 * at.x / uView.x, left);                   // the sun's own side of the sheet gets more of it
-    vec3 shade = mix(mix(uDuskShade, uGoldShade, smoothstep(0., .55, day)), uPaper, smoothstep(.4, 1., day));
-    vec3 lit = mix(mix(uDuskLit, uGoldLit, smoothstep(0., .5, day)), uPaper, smoothstep(.5, 1., day)), glow = mix(uGlow, uPaper, smoothstep(.5, 1., day));
+    vec3 shade = mix(mix(uDuskShade, uDawnShade, smoothstep(0., .55, day)), uPaper, smoothstep(.4, 1., day));
+    vec3 lit = mix(mix(uDuskLit, uDawnLit, smoothstep(0., .5, day)), uPaper, smoothstep(.5, 1., day)), glow = mix(uGlow, uPaper, smoothstep(.5, 1., day));
     // A shadow is deepest at the foot of what casts it, and thins out toward its tip as the sky gets in.
     vec2 out2 = clamp(sun / max(need, vec2(1e-4)), 0., 1.); float far = min(mix(1., out2.x, step(sun.x, need.x * 1.16)), mix(1., out2.y, step(sun.y, need.y * 1.16)));
     shade = mix(shade, lit, .62 * pow(far, 1.4) * step(uPix, .5));
@@ -100,8 +100,8 @@
       low = step(grid, low); top = step(.4, top);
     }
     vec3 c = mix(mix(shade, lit, low), glow, top);
-    float wet = ((wide.g - .5) * .2 + (g.b - .5) * .1) * uWet, ink = smoothstep(.34, .66, day - wet * smoothstep(0., .3, left));
-    if (uPix > .5) ink = step(.5, day);
+    float wet = ((wide.g - .5) * .2 + (g.b - .5) * .1) * uWet, ink = smoothstep(.05, .22, day - wet * smoothstep(0., .3, left));
+    if (uPix > .5) ink = step(.17, day);
     // Where the ink is in, the page below shows through this, lit by the same light. Where it isn't, this is all there is.
     vec3 by = c / uPaper, more = (c - uPaper) / (1. - uPaper);
     float a = clamp(max(1. - ink * min(1., min(by.r, min(by.g, by.b))), max(more.r, max(more.g, more.b))), 0., 1.);
@@ -167,7 +167,7 @@
   const wait = (ms) => new Promise((f) => setTimeout(f, ms)), next = () => new Promise(requestAnimationFrame);
   const dress = () => {                                    // the colours of the light, from the theme, and how unevenly the ink takes
     const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    for (const [name, from] of Object.entries({ uPaper: "--bg", uDuskShade: "--dusk-shade", uDuskLit: "--dusk-lit", uGlow: "--glow", uGoldShade: "--gold-shade", uGoldLit: "--gold-lit" })) {
+    for (const [name, from] of Object.entries({ uPaper: "--bg", uDuskShade: "--dusk-shade", uDuskLit: "--dusk-lit", uGlow: "--glow", uDawnShade: "--dawn-shade", uDawnLit: "--dawn-lit" })) {
       c.fillStyle = token(from); c.fillRect(0, 0, 1, 1); paper[name] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => clamp(v / 255, .004, .996));
     }
     paper.uWet = [parseFloat(token("--wet")) || 0];
@@ -254,10 +254,10 @@
     if (top > V * 1.05) dawn();                            // back above the section: the next visit gets a new morning
     units.forEach((u, i) => {
       if (u.day === 1) return;
-      const y = (top + u.top) / V, goal = clamp((.4 - y) / .5);
+      const y = (top + u.top) / V, goal = clamp((.75 - y) / .5);
       if (y < START || (resting && y < PEEK)) u.up = true;
       if (top + u.end < 0) u.day = 1;
-      else if (!i || units[i - 1].day > .4) {
+      else if (!i || units[i - 1].day > .15) {
         const pace = Math.max(u.up ? (u.quick ?? 1) / SLOW : 0, goal > u.day ? Math.min((goal - u.day) / .1, 1 / QUICK) : 0);
         u.day = Math.min(1, u.day + pace * dt); busy ||= pace > 0 && u.day < 1;
       } else busy ||= u.up;
