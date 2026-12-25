@@ -1,50 +1,69 @@
-/* My Claude Code setup: the page's paper is cut away, edge to edge, and in the
-   night underneath a network grows into a brain (brain.js). The plain version,
+/* My Claude Code Setup: the page's paper is cut away, edge to edge, and what is
+   underneath, clean paper by day and the night by night, is where a network
+   grows into a brain (brain.js). The plain version,
    for no WebGL, no script, reduced motion or too little room, is the finished
    brain beside the whole list. Everything that moves only applies while
    html.brain is set. */
-:root {
-  --night-deep: #0f1a2e; --night-mid: #142a49; --night-title: #fffdf9; --night-text: #dfe8f3;
-  --brain-twig: #5b8fc4; --brain-fold: #a3c5e6; --brain-edge: #eaf1f8; --brain-glow: #3b76af; --brain-gold: #f5c063; --brain-lamp: #fff6e0;
+:root {                                                     /* by day, ink on the site's own paper */
+  --brain-deep: var(--bg); --brain-mid: var(--surface); --brain-title: var(--text); --brain-text: var(--text); --brain-soft: var(--muted); --brain-line: var(--muted); --brain-on: var(--accent);
+  --brain-twig: #a3c5e6; --brain-fold: #3b76af; --brain-edge: #1f466f; --brain-glow: #a3c5e6; --brain-gold: #f5c063; --brain-lamp: #e39a24; --brain-core: #fffdf9;
+  --brain-blend: multiply; --brain-still: url("assets/brain-day.webp?v=1");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brain-deep: #0f1a2e; --brain-mid: #142a49; --brain-title: #fffdf9; --brain-text: #dfe8f3; --brain-soft: #bccbe0; --brain-line: #fff6e0; --brain-on: #f5c063;
+    --brain-twig: #5b8fc4; --brain-fold: #a3c5e6; --brain-edge: #eaf1f8; --brain-glow: #3b76af; --brain-gold: #f5c063; --brain-lamp: #fff6e0; --brain-core: #fffdf9;
+    --brain-blend: screen; --brain-still: url("assets/brain.webp?v=1");
+  }
+}
+:root[data-theme="dark"] {
+  --brain-deep: #0f1a2e; --brain-mid: #142a49; --brain-title: #fffdf9; --brain-text: #dfe8f3; --brain-soft: #bccbe0; --brain-line: #fff6e0; --brain-on: #f5c063;
+  --brain-twig: #5b8fc4; --brain-fold: #a3c5e6; --brain-edge: #eaf1f8; --brain-glow: #3b76af; --brain-gold: #f5c063; --brain-lamp: #fff6e0; --brain-core: #fffdf9;
+  --brain-blend: screen; --brain-still: url("assets/brain.webp?v=1");
 }
 html:root.arcade {
-  --night-deep: #05040f; --night-mid: #0c0a20; --night-title: #fff6e0; --night-text: #cfcbe8;
-  --brain-twig: #3a3478; --brain-fold: #4db5ff; --brain-edge: #fff6e0; --brain-glow: #2a2560; --brain-gold: #ffd23f; --brain-lamp: #ffd23f;
+  --brain-deep: #05040f; --brain-mid: #0c0a20; --brain-title: #fff6e0; --brain-text: #cfcbe8; --brain-soft: #bccbe0; --brain-line: #ffd23f; --brain-on: #ffd23f;
+  --brain-twig: #3a3478; --brain-fold: #4db5ff; --brain-edge: #fff6e0; --brain-glow: #2a2560; --brain-gold: #ffd23f; --brain-lamp: #ffd23f; --brain-core: #ff5470;
+  --brain-blend: screen; --brain-still: url("assets/brain-arcade.png?v=2");
 }
 
-/* Three sheets of the site's blue, cut one behind the other, then the night. */
-.brain-run { --edge: clamp(52px, 7vw, 104px); --sheet-1: var(--cut-5); --sheet-2: var(--cut-4); --sheet-3: var(--cut-3); position: relative; z-index: 1; margin: calc(var(--edge) * .9) 0 var(--edge); background: var(--night-deep); }
+/* Three sheets of the site's blue, cut one behind the other, then what lies under them. */
+.brain-run { --edge: clamp(52px, 7vw, 104px); --sheet-1: var(--cut-5); --sheet-2: var(--cut-4); --sheet-3: var(--cut-3); position: relative; z-index: 1; margin: calc(var(--edge) * .9) 0 var(--edge); background: var(--brain-deep); }
 .brain-edge { position: absolute; left: 50%; bottom: calc(100% - 1px); translate: -50% 0; width: max(100%, 860px); height: var(--edge); overflow: visible; pointer-events: none; }
 .brain-edge.low { bottom: auto; top: calc(100% - 1px); scale: 1 -1; }
 /* The lower edge is a copy, so the arcade can only reach its shapes through inherited properties. */
-#brain-edge .cut { display: var(--smooth, inline); }
+#brain-edge .cut { display: var(--smooth, inline); clip-path: inset(-30% 0 0); }        /* no shadow past the straight side */
 #brain-edge .px { display: var(--stepped, none); }
 #brain-edge .cut path { filter: drop-shadow(0 0 5px rgba(15, 26, 46, .2)); }
 #setup { overflow-x: clip; }
 
 .brain-window {
   position: relative; padding: 52px max(20px, (100% - 1120px) / 2 + 20px) 60px;
-  background: radial-gradient(ellipse 70% 60% at 30% 50%, var(--night-mid), transparent) var(--night-deep); color: var(--night-text);
+  background: radial-gradient(ellipse 70% 60% at 30% 50%, var(--brain-mid), transparent) var(--brain-deep); color: var(--brain-text);
 }
-.brain-window .section-title { color: var(--night-title); }
+.brain-window .section-title { color: var(--brain-title); }
 .brain-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
-.brain-parts h3 { margin-bottom: 8px; color: var(--night-title); font-size: 1.5rem; }
+.brain-parts h3 { margin-bottom: 8px; color: var(--brain-title); font-size: 1.5rem; }
+.brain-parts h3 a { display: inline-block; padding-block: 4px; margin-block: -4px; text-decoration-color: transparent; transition: text-decoration-color .2s; }
+.brain-parts h3 a:hover { text-decoration-color: currentColor; }
+.brain-parts h3 .i { width: .62em; height: .62em; margin-left: .08em; color: var(--brain-on); transition: transform .2s var(--ease-out); }
+.brain-parts h3 a:hover .i { transform: translate(2px, -2px); }
 .brain-parts p { font-size: 1.0625rem; line-height: 1.6; max-width: 66ch; }
-.brain-parts strong { color: var(--night-title); font-weight: 600; }
+.brain-parts strong { color: var(--brain-title); font-weight: 600; }
 .brain-parts a { color: inherit; }
-.brain-window :focus-visible { outline-color: var(--night-title); }
+.brain-window :focus-visible { outline-color: var(--brain-title); }
 .brain-window canvas, .brain-spots, .brain-hint { display: none; }
 
 /* The names round the finished brain, in the drawing's own units (--u is one of them). */
-.brain-art { position: relative; width: min(100%, 560px); margin-inline: auto; aspect-ratio: 900 / 930; container-type: inline-size; mix-blend-mode: screen; }        /* drawn on black, which vanishes */
-.brain-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.brain-art { position: relative; width: min(100%, 560px); margin-inline: auto; aspect-ratio: 900 / 930; container-type: inline-size; mix-blend-mode: var(--brain-blend); }        /* drawn on black, or on white by day, which vanishes */
+.brain-art img { position: absolute; inset: 0; width: 100%; height: 100%; content: var(--brain-still); }
 .brain-names { --u: calc(100cqw / 900); position: absolute; left: calc(var(--u) * -50); top: calc(var(--u) * 20); }
 .brain-names span {
   position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: 0; height: 0;
-  color: var(--night-title); font: 600 clamp(.75rem, 4.4cqw, .925rem)/1.2 var(--serif); white-space: nowrap;
+  color: var(--brain-title); font: 600 clamp(.75rem, 4.4cqw, .925rem)/1.2 var(--serif); white-space: nowrap;
 }
 .brain-names span::before {                                 /* the line from the name to its neuron */
-  content: ""; position: absolute; background: var(--brain-lamp); opacity: .6; box-shadow: 0 0 0 2px color-mix(in srgb, var(--night-deep) 60%, transparent);
+  content: ""; position: absolute; background: var(--brain-line); opacity: .6; box-shadow: 0 0 0 2px color-mix(in srgb, var(--brain-deep) 60%, transparent);
   left: -.5px; width: 1.25px; height: calc(var(--far) * var(--u) - var(--off, 12px));
 }
 .brain-names .up::before { bottom: var(--off, 12px); }
@@ -73,7 +92,7 @@ html:root.arcade {
     & #setup { --rise: calc(var(--space-section) + 12px); padding-top: var(--rise); scroll-margin-top: calc(-96px - var(--rise) - 12vh); scroll-margin-top: calc(-96px - var(--rise) - 12svh); }   /* a link lands where cmux is lit */
     & .brain-run { height: 633vh; height: 633svh; margin-block: 0; }
     & .brain-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
-    & .brain-window { --in: max(40px, (100% - 1120px) / 2 + 40px); display: block; position: absolute; inset: 0; padding: 0; background: var(--night-deep); }
+    & .brain-window { --in: max(40px, (100% - 1120px) / 2 + 40px); display: block; position: absolute; inset: 0; padding: 0; background: var(--brain-deep); }
     & .brain-window canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     & .brain-window .section-title { position: absolute; z-index: 1; left: var(--in); top: calc(var(--nav, 80px) + clamp(16px, 5svh, 52px)); margin: 0; max-width: 8em; font-size: clamp(2.1rem, 3.4vw, 3rem); }
 
@@ -83,7 +102,7 @@ html:root.arcade {
     & .brain-names { z-index: 1; --off: 17px; }
     & .brain-names span { opacity: 0; font-size: 1.2rem; }
     & .brain-names b { transition: color .2s; }
-    & .brain-names .on { color: var(--brain-gold); }
+    & .brain-names .on { color: var(--brain-on); }
 
     /* Once the brain is whole, a neuron or its name brings back its description. */
     & .brain-spots { display: block; position: absolute; z-index: 1; }
@@ -94,7 +113,7 @@ html:root.arcade {
     & .up :is(.brain-spots button, .brain-names b) { pointer-events: auto; cursor: pointer; }
     & .brain-names b::after { content: ""; position: absolute; inset: -10px -8px; }
 
-    & .brain-hint { display: block; position: absolute; z-index: 1; left: var(--in); top: var(--say, 40%); margin: 0; color: #bccbe0; font-size: 1.0625rem; opacity: 0; pointer-events: none; }
+    & .brain-hint { display: block; position: absolute; z-index: 1; left: var(--in); top: var(--say, 40%); margin: 0; color: var(--brain-soft); font-size: 1.0625rem; opacity: 0; pointer-events: none; }
 
     & .brain-parts { display: block; }
     & .brain-parts li {
@@ -111,8 +130,8 @@ html:root.arcade {
     --surface: #1a2c49; --text: #fffdf9; --muted: #bccbe0; --border: #35507a; --accent: #a3c5e6; --accent-hover: #cfe2f5; --accent-soft: #29456d; --on-accent: #0f1a2e;
     --rim-hi: rgba(234, 241, 248, .14); --rim-lo: transparent; color: var(--text);
   }
-  .nav.over-night { background: color-mix(in srgb, var(--night-deep) 90%, transparent); }
-  html.arcade .nav.over-night { background: var(--night-deep); }
+  .nav.over-night { background: color-mix(in srgb, var(--brain-deep) 90%, transparent); }
+  html.arcade .nav.over-night { background: var(--brain-deep); }
 }
 @media screen and (max-width: 999px) { html.brain .brain-names span { font-size: 1.05rem; } }
 @media screen and (max-width: 759px), screen and (max-width: 999px) and (orientation: portrait) {

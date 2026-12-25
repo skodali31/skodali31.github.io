@@ -238,13 +238,14 @@ html:root.arcade {
   /* ---- Setup: the brain on a screen (its colours are in brain.css) ---- */
   & .brain-window .section-title { font-size: 1.35rem; max-width: 13em; }
   & .brain-parts h3 { font-size: 1.05rem; line-height: 1.5; color: var(--blue); }
+  & .brain-parts h3 .i { width: 1em; height: 1em; margin-left: 0; }
   & .brain-parts p { font-size: 1.5rem; line-height: 1.25; }
   & .brain-parts strong { font-weight: 400; color: var(--accent); }
   & .brain-hint { font-size: 1.4rem; }
   & .brain-run { --sheet-1: var(--cut-1); --sheet-2: var(--cut-4); --sheet-3: var(--cut-3); --smooth: none; --stepped: inline; }
   & .brain-names span { font-size: .72rem; font-weight: 400; }
   & .brain-names .two b { width: 14.5em; }
-  & .brain-art img { content: url("assets/brain-arcade.png?v=1"); image-rendering: pixelated; }
+  & .brain-art img { image-rendering: pixelated; }
   @media (max-width: 999px) {
     & .brain-names span { font: 400 clamp(1rem, 5vw, 1.2rem)/.9 var(--sans); }
     & .brain-names .two b { width: 6.2em; }

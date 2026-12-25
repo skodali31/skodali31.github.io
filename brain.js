@@ -1,4 +1,4 @@
-// My Claude Code setup: a network fills the window as you scroll, one tool at a
+// My Claude Code Setup: a network fills the window as you scroll, one tool at a
 // time, and the last stretch pulls back to show that it was a brain all along.
 // Point at one of its six neurons (or tap it, or tab to it) and light runs up
 // from cmux to it, its part of the brain lights up and its description is back.
@@ -15,12 +15,22 @@
 (() => {
   const html = document.documentElement, section = document.getElementById("setup"), run = section?.querySelector(".brain-run");
   if (!run) return;
-  // The header takes the night's colours while it lies over the night, in the plain version too.
+  const swab = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgb = (name) => { swab.fillStyle = getComputedStyle(html).getPropertyValue(`--brain-${name}`).trim(); swab.fillRect(0, 0, 1, 1); return [...swab.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255); };
+  // By day the brain is ink on paper. Otherwise it is light in the night, and while the header lies
+  // over that night it takes its colours. That goes for the plain version too.
+  let day = false;
   const nav = document.querySelector(".nav"), shade = () => {
     const { top, bottom } = run.getBoundingClientRect(), line = nav.offsetHeight / 2;
-    nav.classList.toggle("over-night", top <= line && bottom >= line);
+    nav.classList.toggle("over-night", !day && top <= line && bottom >= line);
   };
-  addEventListener("scroll", shade, { passive: true }); addEventListener("resize", shade); shade();
+  let repaint = () => {};
+  const recolour = () => { day = rgb("deep")[1] > .5; shade(); repaint(); };
+  new MutationObserver(recolour).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
+  addEventListener("restyle", recolour);
+  recolour();
+  addEventListener("scroll", shade, { passive: true }); addEventListener("resize", shade);
   if (!html.classList.contains("brain")) return;
 
   const stage = run.querySelector(".brain-stage"), win = run.querySelector(".brain-window"), title = win.querySelector("h2");
@@ -105,7 +115,7 @@
       const far = [0]; for (let i = 1; i < pts.length; i++) far[i] = far[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
       return { r, pts, far, long: far.at(-1), from: r ? off.r : -1, at: r ? off.t : 0, end: L.at(-1) };
     });
-    return { branches: new Float32Array([...branches, ...thick]), dots: new Float32Array(dots), limbs };
+    return { branches: new Float32Array(branches), thick: new Float32Array(thick), dots: new Float32Array(dots), limbs };
   };
   const along = (limb, t) => {                                              // the point a limb has reached
     const P = limb.pts; let i = 1; while (i < P.length - 1 && P[i].t < t) i++;
@@ -116,14 +126,15 @@
   // ---- The drawing ----
   const COMMON = `#version 300 es
   precision highp float;
-  uniform vec2 uSize, uAt; uniform vec3 uCam; uniform float uPx, uPix, uBeat, uAct, uRipple;
+  uniform vec2 uSize, uAt; uniform vec3 uCam; uniform float uPx, uPix, uInk, uBeat, uAct, uRipple;
   uniform float uGrown[7], uLit[7], uPath[7], uPick[7]; uniform vec2 uRun[7]; uniform vec4 uText, uTitle, uSoft;
-  uniform vec3 uDeep, uMid, uTwig, uFold, uEdge, uGlow, uGold, uLamp;
+  uniform vec3 uDeep, uMid, uTwig, uFold, uEdge, uGlow, uGold, uLamp, uCore;
   const vec2 HOME = vec2(${HOME.map((v) => v.toFixed(1))});
   // Lighter in the middle; the top and bottom are always the same dark as the cut paper's edge.
   vec3 ground(vec2 f) {
     vec2 q = f / uSize, u = (q - vec2(uAt.x, 1. - uAt.y)) * vec2(uSize.x / uSize.y, 1.);
-    return mix(uMid, uDeep, max(smoothstep(0., 1.05, length(u)), smoothstep(.34, .02, min(q.y, 1. - q.y))));
+    float grain = fract(52.9829 * fract(dot(floor(f), vec2(.06711, .00584)))) - .5;                                  // too fine to see, but without it so soft a change shows rings
+    return mix(uMid, uDeep, max(smoothstep(0., 1.05, length(u)), smoothstep(.34, .02, min(q.y, 1. - q.y)))) + grain * (1. - uPix) / 200.;
   }
   // The branches part around the words and thin out under the header: 1 in the open, 0 behind text.
   float clearOf(vec2 p, vec4 box, float soft) { return smoothstep(0., soft, length(max(max(box.xy - p, p - box.zw), 0.))); }
@@ -151,7 +162,7 @@
     light = max(light, limb > .5 ? max(smoothstep(.05, 0., min(pass.x, pass.y)), smoothstep(uPath[part] + .001, uPath[part] - .02, t) * .8) : max(fired(t, who), uPick[part] * .34));
     float young = mix(.45, 1., smoothstep(0., .16, grown - aGrow.z)), slim = inversesqrt(max(uCam.z / uPx, .6));     // close up, lines stay fine
     vec2 r = max(aGrow.xy * uCam.z * slim * young * (1. + limb * light * .8), vec2(mix(.42 * uPx, .55, uPix)));
-    float halo = uPix > .5 ? .5 : mix(7., 16., limb) * uPx + max(r.x, r.y) * 2.;
+    float halo = uPix > .5 ? .5 : uInk > 1.5 ? 1.5 * uPx : mix(7., 16., limb) * uPx + max(r.x, r.y) * 2.;
     vec2 d = b - a; float l = length(d); d = l > .001 ? d / l : vec2(1, 0);
     vec2 q = (corner.x < 0. ? a - d * (halo + r.x) : b + d * (halo + r.y)) + vec2(-d.y, d.x) * corner.y * (halo + max(r.x, r.y));
     vP = q; vEnds = vec4(a, b); vSize = vec4(r, min(aKind.xy * mix(.62, 1., uLit[part]) + light * .55, vec2(1))); vMore = vec3(halo, limb, light);
@@ -164,12 +175,18 @@
     float soft = mix(.6 * uPx, .02, uPix), core = smoothstep(r + soft, r - soft, d), e = max(d - r, 0.) / vMore.x, spine = smoothstep(r, 0., d);
     float halo = uPix > .5 ? 0. : exp(-e * 5.) * (1. - smoothstep(.75, 1., e)) * (1. - core);
     if (uPix > .5 && core < .5) discard;
-    float warm = max(limb, light * .75);
+    float warm = max(limb, light * .75), seen = open(gl_FragCoord.xy); vec3 g = ground(gl_FragCoord.xy);
+    if (uInk > .5) {                                      // on paper: first the washes and the thin lines (1), then the limbs over them (2)
+      vec3 c = mix(mix(uTwig, uFold, smoothstep(.12, .55, b)), uEdge, smoothstep(.5, 1., b));
+      c = mix(c, mix(uGold, uLamp, smoothstep(.35, .9, b)), max(limb, smoothstep(.36, .6, light))); c = mix(g, c, mix(.3 + .7 * b, .25 + .75 * b, limb));
+      if (uInk > 1.5) { o = vec4(mix(g, c, seen), core); return; }
+      o = vec4(mix(g, mix(c, g, limb), core * seen) - seen * halo * b * b * mix((g - uGlow) * .3, (g - uGold) * .5, max(limb, light)), 1); return;
+    }
     vec3 c = mix(mix(uTwig, uFold, smoothstep(.3, .8, b)), uEdge, spine * smoothstep(.7, 1., b) * .7);
     c = mix(c, mix(uGold, uLamp, (.55 + .45 * spine) * smoothstep(.45, .9, b)), warm);
     if (uPix > .5) c *= mix(1., smoothstep(.1, .72, b), limb);                                                       // no glow to dim there, so the line itself dims
-    vec3 g = ground(gl_FragCoord.xy); float full = uPix > .5 ? 1. : mix(.3 + .6 * b, b * .94, limb);
-    o = vec4(g + open(gl_FragCoord.xy) * (halo * b * b * mix(uGlow * .3, uGold * .2, max(limb, light)) * (1. + light) + (c - g) * core * full), 1);
+    float full = uPix > .5 ? 1. : mix(.3 + .6 * b, b * .94, limb);
+    o = vec4(g + seen * (halo * b * b * mix(uGlow * .3, uGold * .2, max(limb, light)) * (1. + light) + (c - g) * core * full), 1);
   }`];
   // aNode: where, how big, and when it grows (or, for the six, how far its bloom is). aHow: part, chance, one of the six, how far it is there.
   const NEURON = [`layout(location = 0) in vec4 aNode; layout(location = 1) in vec4 aHow; out vec2 vP; flat out vec4 vI; flat out vec3 vMore;
@@ -179,18 +196,33 @@
     float there = main > .5 ? aHow.w : smoothstep(aNode.w, aNode.w + .05, grown);
     float light = max(main > .5 ? 0. : max(fired(aNode.w, who), uPick[part] * .3), wave(aNode.xy)), pop = main > .5 || grown > .97 ? 0. : exp(-(grown - aNode.w) * 26.);
     float r = max(aNode.z * uCam.z * (main > .5 ? 1. : pow(max(uCam.z / uPx, .6), -.42)), mix(.9 * uPx, .8, uPix)) * mix(.2, 1., there) * (1. + pop * .7 + light * .5);
-    float R = uPix > .5 ? r * (main > .5 ? 3.4 : 1.1) + 1. : main > .5 ? r * 11. : r * 5. + 3. * uPx;
-    vP = corner * R; vI = vec4(r, aHow.y, main, min(1.2, uLit[part] + light * .5)); vMore = vec3(R, aNode.w, light);
-    vec2 q = (aNode.xy - uCam.xy) * uCam.z + uSize * uAt + vP;
+    float R = uPix > .5 ? r + (main > .5 ? 10. : 1.) : main > .5 ? r * 11. : r * 5. + 3. * uPx;
+    if (uPix > .5 && main > .5) r = floor(r) + .5; vP = corner * R; vI = vec4(r, aHow.y, main, min(1.2, uLit[part] + light * .5)); vMore = vec3(R, aNode.w, light);
+    vec2 q = (aNode.xy - uCam.xy) * uCam.z + uSize * uAt; if (uPix > .5 && main > .5) q = floor(q) + .5; q += vP;
     gl_Position = there <= 0. || (uPix > .5 && main < .5 && aHow.y < smoothstep(.3, .18, uCam.z) * .8) ? vec4(2, 2, 2, 1) : vec4(q / uSize * 2. - 1., 0, 1); gl_Position.y *= -1.;
   }`, `in vec2 vP; flat in vec4 vI; flat in vec3 vMore; out vec4 o;
   void main() {
     float r = vI.x, lit = vI.w, seen = open(gl_FragCoord.xy); vec3 tint = mix(uFold, uGold, step(.86, vI.y));
-    if (uPix > .5) {                                      // the arcade's are square, with no glow
-      float d = max(abs(vP.x), abs(vP.y)); vec3 c = vI.z < .5 ? mix(tint, uEdge, .5) * mix(.7, 1., min(lit, 1.)) : d < r ? mix(uLamp, uEdge, step(d, r * .5)) : uLamp * step(r * 1.7, d) * step(d, r * 1.7 + 1.) * max(lit, .3);
-      o = vec4(c * step(d, vI.z < .5 ? r : r * 3.) * seen, 0.); return;
+    if (uPix > .5) {                                      // the arcade's are square, with no glow, and the six are cut out of what is behind them
+      float d = max(abs(vP.x), abs(vP.y)), on = 1.; vec3 c = mix(tint, uEdge, .5) * mix(.7, 1., min(lit, 1.));
+      if (vI.z < .5) on = step(d, r);
+      else {
+        float ping = r + 2. + floor(fract(uBeat * 4.) * 9.);                                                          // now and then a square goes out from it
+        c = d < r - 1. ? mix(uCore, uEdge, step(max(abs(vP.x + r * .36), abs(vP.y + r * .36)), r * .17)) : d < r ? uEdge : d < r + 1. ? uDeep : uLamp;
+        on = d < r + 1. ? 1. : max(step(d, r + 2.), step(ping, d) * step(d, ping + 1.) * step(.01, uAct) * step(ping, r + 5.) * step(.9, lit));
+        c = mix(uTwig, c, max(step(.3, lit), step(r, d) * step(d, r + 1.)));
+      }
+      o = vec4(c, 1) * on * seen; return;
     }
     float d = length(vP), core = smoothstep(r + .6 * uPx, r - .6 * uPx, d), e = clamp((d - r) / (vMore.x - r), 0., 1.);
+    if (uInk > .5) {                                      // on paper: a drop of ink, or a gold bead in a pale wash of its own colour
+      float wash = vI.z < .5 ? exp(-e * 4.5) * (1. - e) * .3 : (exp(-e * 9.) * .75 + exp(-e * 3.2) * .5) * (1. - e) * (1. - e) * mix(.5, 1., lit);
+      vec3 body = vI.z < .5 ? mix(mix(uEdge, uLamp, step(.86, vI.y)), uLamp, smoothstep(.32, .6, vMore.z)) : mix(mix(uGold, uLamp, smoothstep(.3, 1., d / r)), vec3(1), smoothstep(.8, 0., length(vP - vec2(-.26, -.3) * r) / r) * .9);
+      float line = vI.z < .5 ? 0. : smoothstep(1.3 * uPx, 0., abs(d - r * 1.85)) * .7 * lit + smoothstep(2. * uPx, 0., abs(d - r * mix(1., 7., vMore.y))) * .6 * (1. - vMore.y) * step(.001, vMore.y) * step(vMore.y, .999);
+      float rim = vI.z < .5 ? 0. : smoothstep(r - 2.2 * uPx, r - 1. * uPx, d), a = mix(.4, 1., min(lit, 1.));
+      vec4 under = mix(vec4(vI.z < .5 ? tint : uGold, 1) * wash, vec4(uEdge, 1), clamp(line, 0., 1.));
+      o = mix(under, vec4(mix(ground(gl_FragCoord.xy), mix(body, uEdge, rim), a), 1), core) * seen; return;
+    }
     if (vI.z < .5) { o = vec4((core * mix(mix(tint, uLamp, vMore.z * .6), uEdge, smoothstep(r, 0., d)) + exp(-e * 4.5) * (1. - e) * tint * .38) * mix(.55, 1., lit) * seen, 0.); return; }
     vec3 body = mix(uLamp, mix(uGold, uLamp, .25), smoothstep(.35, 1., d / r));
     body = mix(body, vec3(1), smoothstep(.75, 0., length(vP - vec2(-.26, -.3) * r) / r) * .95);                      // the shine
@@ -215,20 +247,15 @@
     kits = [GROUND, BRANCH, NEURON].map(make);
     const bad = kits.find((k) => !gl.getProgramParameter(k.p, gl.LINK_STATUS));
     if (bad) { if (!gl.isContextLost()) { console.warn("brain:", gl.getProgramInfoLog(bad.p)); giveUp(); } return; }
-    kits[1].lay = lay(tree.branches, 12)[0]; kits[1].count = tree.branches.length / 12;
+    kits[1].lays = [tree.branches, tree.thick].map((data) => [lay(data, 12)[0], data.length / 12]);
     kits[2].lay = lay(tree.dots, 8)[0]; kits[2].count = tree.dots.length / 8;
     [kits[2].six, sixBuffer] = lay(new Float32Array(48), 8, gl.DYNAMIC_DRAW);
     up = true; paint(); now = target(); measure();
   };
 
   // ---- Colours, from the theme's own tokens ----
-  const swab = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), colours = {};
-  const rgb = (value) => { swab.fillStyle = value; swab.fillRect(0, 0, 1, 1); return [...swab.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255); };
-  const paint = () => {
-    const css = getComputedStyle(html);
-    for (const [u, name] of Object.entries({ uDeep: "night-deep", uMid: "night-mid", uTwig: "brain-twig", uFold: "brain-fold", uEdge: "brain-edge", uGlow: "brain-glow", uGold: "brain-gold", uLamp: "brain-lamp" }))
-      colours[u] = rgb(css.getPropertyValue("--" + name).trim());
-  };
+  const colours = {}, paint = () => { for (const name of ["Deep", "Mid", "Twig", "Fold", "Edge", "Glow", "Gold", "Lamp", "Core"]) colours["u" + name] = rgb(name.toLowerCase()); };
+  repaint = () => { paint(); drawn = ""; draw(); };
 
   // ---- Where everything is. False if the words would not fit. ----
   const narrow = matchMedia("(max-width: 759px), (max-width: 999px) and (orientation: portrait)");       // the words go under the drawing, as in brain.css
@@ -389,24 +416,26 @@
     const px = canvas.width / W, size = mix(dot[0], dot[1], out), six = [];
     views.forEach((v, i) => {
       const b = bloom[i], there = i ? smooth(0, .3, b) : smooth(0, .5, b), kick = signal.hit === i ? Math.max(0, 1 - (clock - signal.when) / .5) ** 2 * act : 0;
-      six.push(v.x, v.y, (inArcade() ? Math.max(3, size * .55) / 1 : size) / cam.z * (1 + Math.sin(Math.PI * b) * (1 - b) * 1.1 + kick * mix(.22, .5, any) + sel[i] * .4) * mix(.8, 1, Math.max(0, Math.min(1, lit[i]))), b, i, 0, 1, there);
+      six.push(v.x, v.y, (inArcade() ? mix(9.5, dot[1] + 2.5, out) : size) / cam.z * (1 + Math.sin(Math.PI * b) * (1 - b) * 1.1 + kick * mix(.22, .5, any) + sel[i] * .4) * mix(.8, 1, Math.max(0, Math.min(1, lit[i]))), b, i, 0, 1, there);
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, sixBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(six));
     gl.viewport(0, 0, canvas.width, canvas.height);
     const use = ({ p, u }) => {
       gl.useProgram(p);
       gl.uniform2f(u.uSize, canvas.width, canvas.height); gl.uniform2f(u.uAt, cam.fx, cam.fy); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z * px);
-      gl.uniform1f(u.uPx, px); gl.uniform1f(u.uPix, inArcade() ? 1 : 0); gl.uniform1f(u.uBeat, clock * .16); gl.uniform1f(u.uAct, act); gl.uniform1f(u.uRipple, ripple);
+      gl.uniform1f(u.uPx, px); gl.uniform1f(u.uPix, inArcade() ? 1 : 0); gl.uniform1f(u.uInk, day ? 1 : 0); gl.uniform1f(u.uBeat, clock * .16); gl.uniform1f(u.uAct, act); gl.uniform1f(u.uRipple, ripple);
       gl.uniform1fv(u["uGrown[0]"], grown); gl.uniform1fv(u["uLit[0]"], lit); gl.uniform2fv(u["uRun[0]"], runs); gl.uniform1fv(u["uPath[0]"], path); gl.uniform1fv(u["uPick[0]"], [...sel, 0]);
       gl.uniform4fv(u.uText, text); gl.uniform4fv(u.uTitle, head); gl.uniform4fv(u.uSoft, soft);
       for (const k in colours) gl.uniform3fv(u[k], colours[k]);
     };
     const [ground, branch, neuron] = kits;
     gl.disable(gl.BLEND); use(ground); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!inArcade()) gl.enable(gl.BLEND);
-    gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);                                                          // the brightest wins, so joints never glow twice
-    use(branch); gl.bindVertexArray(branch.lay); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, branch.count);
-    gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+    const lines = ([lay, count]) => { gl.bindVertexArray(lay); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); };
+    use(branch); if (!inArcade()) gl.enable(gl.BLEND);
+    gl.blendEquation(day ? gl.MIN : gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); branch.lays.forEach(lines);                 // the brightest light wins, or the darkest ink, so joints never count twice
+    gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
+    if (day) { gl.uniform1f(branch.u.uInk, 2); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); lines(branch.lays[1]); }
+    gl.blendFunc(gl.ONE, day || inArcade() ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE_MINUS_SRC_COLOR);
     use(neuron); gl.bindVertexArray(neuron.lay); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, neuron.count);
     gl.bindVertexArray(neuron.six); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 6);
   };
