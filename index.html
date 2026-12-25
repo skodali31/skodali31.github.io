@@ -216,16 +216,31 @@
     </section>
 
     <section id="setup" class="section" aria-labelledby="setup-title">
-      <div class="brain-run"><div class="brain-stage"><div class="brain-window">
+      <div class="brain-run">
+        <svg class="brain-edge" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><g id="brain-edge">
+          <g class="cut">
+            <path style="fill:var(--sheet-1)" d="M0 29C16 29 64 30 96 29C128 27 160 22 192 20C224 18 256 18 288 18C320 17 352 17 384 16C416 14 448 8 480 6C512 4 544 3 576 4C608 6 640 13 672 17C704 20 736 23 768 23C800 23 832 18 864 17C896 15 928 13 960 13C992 13 1024 17 1056 17C1088 18 1120 16 1152 16C1184 15 1216 12 1248 13C1280 15 1312 20 1344 24C1376 27 1424 33 1440 35V99H0Z"/>
+            <path style="fill:var(--sheet-2)" d="M0 49C16 48 64 44 96 41C128 38 160 33 192 31C224 29 256 31 288 31C320 31 352 31 384 29C416 28 448 24 480 24C512 24 544 27 576 31C608 34 640 43 672 46C704 48 736 48 768 47C800 45 832 38 864 37C896 35 928 35 960 36C992 37 1024 41 1056 41C1088 42 1120 39 1152 39C1184 39 1216 38 1248 40C1280 42 1312 48 1344 51C1376 53 1424 53 1440 53V99H0Z"/>
+            <path style="fill:var(--sheet-3)" d="M0 62C16 60 64 53 96 51C128 48 160 46 192 47C224 47 256 51 288 52C320 53 352 51 384 52C416 52 448 50 480 52C512 54 544 61 576 65C608 69 640 74 672 74C704 74 736 68 768 65C800 62 832 56 864 55C896 54 928 57 960 58C992 59 1024 60 1056 60C1088 59 1120 55 1152 55C1184 55 1216 57 1248 59C1280 61 1312 66 1344 66C1376 66 1424 60 1440 59V99H0Z"/>
+            <path style="fill:var(--night-deep)" d="M0 83C16 81 64 73 96 72C128 70 160 72 192 74C224 75 256 79 288 80C320 81 352 78 384 78C416 79 448 79 480 82C512 85 544 93 576 95C608 97 640 97 672 94C704 92 736 82 768 78C800 74 832 71 864 70C896 70 928 74 960 75C992 76 1024 75 1056 74C1088 73 1120 70 1152 71C1184 72 1216 77 1248 79C1280 81 1312 85 1344 83C1376 82 1424 73 1440 71V104H0Z"/>
+          </g>
+          <g class="px">
+            <path style="fill:var(--sheet-1)" d="M0 32h120v-8h72v-8h240v-8h96v-8h48v8h72v8h48v8h120v-8h504v8h48v8h72V99H0Z"/>
+            <path style="fill:var(--sheet-2)" d="M0 48h72v-8h72v-8h264v-8h144v8h48v8h48v8h144v-8h96v-8h72v8h336v8h72v8h72V99H0Z"/>
+            <path style="fill:var(--sheet-3)" d="M0 64h24v-8h48v-8h216v8h48v-8h144v8h72v8h48v8h144v-8h72v-8h456v8h144v-8h24V99H0Z"/>
+            <path style="fill:var(--night-deep)" d="M0 80h48v-8h168v8h288v8h48v8h144v-8h48v-8h48v-8h432v8h168v-8h48V104H0Z"/>
+          </g>
+        </g></svg>
+        <div class="brain-stage"><div class="brain-window">
         <h2 class="section-title" id="setup-title">My Claude Code setup</h2>
         <div class="brain-art" aria-hidden="true">
           <img src="assets/brain.webp?v=1" width="1000" height="1033" alt="" loading="lazy" />
           <div class="brain-names">
             <span class="side" style="--x:606;--y:868"><b>cmux</b></span>
-            <span class="up wl" style="--x:262;--y:268;--far:244;--wide:200"><b>gstack</b></span>
-            <span class="up" style="--x:622;--y:176;--far:152;--slide:-95%"><b>pstack</b></span>
-            <span class="down wl" style="--x:396;--y:524;--far:116;--wide:160"><b>Agent Reach</b></span>
-            <span class="up wr" style="--x:828;--y:336;--far:312;--wide:97;--slide:-78%"><b>Playwright</b></span>
+            <span class="up" style="--x:262;--y:268;--far:202"><b>gstack</b></span>
+            <span class="up" style="--x:622;--y:176;--far:152"><b>pstack</b></span>
+            <span class="down" style="--x:396;--y:524;--far:116"><b>Agent Reach</b></span>
+            <span class="up" style="--x:828;--y:336;--far:248;--slide:-62%"><b>Playwright</b></span>
             <span class="down two" style="--x:664;--y:600;--far:118;--slide:-7px"><b>AWS skills and MCP server</b></span>
           </div>
         </div>
@@ -255,7 +270,9 @@
             <p>AWS skills and MCP server help with <strong>deployment</strong>. Claude can look up current AWS guidance instead of relying on memory, which I use for <a href="#patternly">Patternly</a>, my live app on AWS.</p>
           </li>
         </ol>
-      </div></div></div>
+        </div></div>
+        <svg class="brain-edge low" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><use href="#brain-edge"/></svg>
+      </div>
     </section>
 
     <section id="experience" class="container section" aria-labelledby="exp-title">

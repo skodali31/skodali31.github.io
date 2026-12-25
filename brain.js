@@ -1,5 +1,7 @@
-// My Claude Code setup: a network grows as you scroll, one tool at a time, and
-// the last stretch pulls back to show that it was a brain all along.
+// My Claude Code setup: a network fills the window as you scroll, one tool at a
+// time, and the last stretch pulls back to show that it was a brain all along.
+// Point at one of its six neurons (or tap it, or tab to it) and light runs up
+// from cmux to it, its part of the brain lights up and its description is back.
 //
 // There is no brain picture. assets/brain.bin holds one tree of about four
 // thousand points, each with the point it grows from and the moment it does.
@@ -12,7 +14,15 @@
 // and the plain section is back: the finished brain beside the whole list.
 (() => {
   const html = document.documentElement, section = document.getElementById("setup"), run = section?.querySelector(".brain-run");
-  if (!run || !html.classList.contains("brain")) return;
+  if (!run) return;
+  // The header takes the night's colours while it lies over the night, in the plain version too.
+  const nav = document.querySelector(".nav"), shade = () => {
+    const { top, bottom } = run.getBoundingClientRect(), line = nav.offsetHeight / 2;
+    nav.classList.toggle("over-night", top <= line && bottom >= line);
+  };
+  addEventListener("scroll", shade, { passive: true }); addEventListener("resize", shade); shade();
+  if (!html.classList.contains("brain")) return;
+
   const stage = run.querySelector(".brain-stage"), win = run.querySelector(".brain-window"), title = win.querySelector("h2");
   const parts = [...win.querySelectorAll(".brain-parts > li")], names = win.querySelector(".brain-names"), tags = [...names.children];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -21,8 +31,8 @@
   let alive = true, on = true, up = false, near = false, tree = null;
 
   // ---- The scroll: how much of a screen each part gets ----
-  const STEPS = [.45, .76, .76, .66, .66, .84], ZOOM = .7, REST = .3;       // the run in brain.css is this long, and one screen
-  const START = STEPS.map((_, i) => STEPS.slice(0, i).reduce((a, b) => a + b, 0)), END = START[5] + STEPS[5], ALL = END + ZOOM + REST;
+  const STEPS = [.45, .76, .76, .66, .66, .84], ZOOM = .7, REST = .5;       // the run in brain.css is this long, and one screen
+  const START = STEPS.map((_, i) => STEPS.slice(0, i).reduce((a, b) => a + b, 0)), END = START[5] + STEPS[5], ALL = END + ZOOM + REST, WHOLE_AT = END + ZOOM * .86;
   const ARRIVE = [0, .42, .42, .42, .42, .56], TELL = ARRIVE.map((v) => [v - .18, v - .04]);        // when a branch reaches its neuron, and its words fade in
   const SIX = [[606, 868], [262, 268], [622, 176], [396, 524], [828, 336], [664, 600]], HOME = SIX[0], WHOLE = [494, 462];        // the six neurons, and the middle of the brain
 
@@ -32,11 +42,22 @@
   const plain = () => {                                                     // everything the moving version put on the page
     html.classList.remove("brain"); on = false;
     parts.forEach((li) => { li.classList.remove("on"); li.style.opacity = li.style.transform = ""; });
-    tags.forEach((t) => (t.style.opacity = "")); names.style.cssText = ""; win.style.removeProperty("--say");
+    tags.forEach((t) => { t.style.opacity = ""; t.classList.remove("on"); }); win.removeAttribute("style"); win.classList.remove("up");
   };
-  const giveUp = () => { alive = false; plain(); canvas.remove(); };
+  const giveUp = () => { alive = false; plain(); canvas.remove(); win.querySelectorAll(".brain-spots, .brain-hint").forEach((el) => el.remove()); };
   if (!gl) return giveUp();
   title.before(canvas);
+  // A button on each neuron, described by the words it brings back.
+  const spots = document.createElement("div");
+  spots.className = "brain-spots"; spots.setAttribute("role", "group"); spots.setAttribute("aria-labelledby", title.id);
+  parts.forEach((li, i) => {
+    const b = document.createElement("button"), text = li.querySelector("p");
+    text.id = `setup-part-${i + 1}`; b.type = "button"; b.style.cssText = tags[i].style.cssText;
+    b.setAttribute("aria-label", tags[i].textContent); b.setAttribute("aria-describedby", text.id); spots.append(b);
+  });
+  const hovers = matchMedia("(hover: hover)"), hint = document.createElement("p");
+  hint.className = "brain-hint"; hint.setAttribute("aria-hidden", "true"); hint.textContent = `${hovers.matches ? "Hover over" : "Tap"} a tool to read about it`;
+  win.append(hint, spots);
 
   // ---- The tree, unpacked ----
   const hash = (i) => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
@@ -96,15 +117,19 @@
   const COMMON = `#version 300 es
   precision highp float;
   uniform vec2 uSize, uAt; uniform vec3 uCam; uniform float uPx, uPix, uBeat, uAct, uRipple;
-  uniform float uGrown[7], uLit[7]; uniform vec2 uRun[7]; uniform vec4 uVeil; uniform vec3 uTitle;
+  uniform float uGrown[7], uLit[7], uPath[7], uPick[7]; uniform vec2 uRun[7]; uniform vec4 uText, uTitle, uSoft;
   uniform vec3 uDeep, uMid, uTwig, uFold, uEdge, uGlow, uGold, uLamp;
   const vec2 HOME = vec2(${HOME.map((v) => v.toFixed(1))});
-  vec3 ground(vec2 f) { vec2 u = (f / uSize - vec2(uAt.x, 1. - uAt.y)) * vec2(uSize.x / uSize.y, 1.); return mix(uMid, uDeep, smoothstep(0., 1.05, length(u))); }
-  // Nothing is drawn behind the words: 1 in the open, 0 under them.
+  // Lighter in the middle; the top and bottom are always the same dark as the cut paper's edge.
+  vec3 ground(vec2 f) {
+    vec2 q = f / uSize, u = (q - vec2(uAt.x, 1. - uAt.y)) * vec2(uSize.x / uSize.y, 1.);
+    return mix(uMid, uDeep, max(smoothstep(0., 1.05, length(u)), smoothstep(.34, .02, min(q.y, 1. - q.y))));
+  }
+  // The branches part around the words and thin out under the header: 1 in the open, 0 behind text.
+  float clearOf(vec2 p, vec4 box, float soft) { return smoothstep(0., soft, length(max(max(box.xy - p, p - box.zw), 0.))); }
   float open(vec2 f) {
-    vec2 u = vec2(f.x, uSize.y - f.y) / uSize;
-    float text = uVeil.z > .5 ? smoothstep(uVeil.y, uVeil.x, u.y) : smoothstep(uVeil.x, uVeil.y, u.x);
-    return text * smoothstep(0., uTitle.z, length(max(u - uTitle.xy, 0.) * uSize) / uSize.y);
+    vec2 p = vec2(f.x, uSize.y - f.y) / uPx;
+    return mix(1., clearOf(p, uText, uSoft.x), uSoft.y) * clearOf(p, uTitle, uSoft.z) * smoothstep(uSoft.w * .55, uSoft.w * 1.4, p.y);
   }
   float fired(float t, float who) { return who < .42 ? smoothstep(.06, 0., abs(t - fract(uBeat + who * 7.) * 1.1)) * uAct : 0.; }
   // Twigs wait for the limb to reach its neuron (.4), then spread out from there.
@@ -123,7 +148,7 @@
     // Light: at the growing tip, in signals passing through, and in the one ripple at the end.
     float tip = grown < .995 ? smoothstep(mix(.1, .05, limb), 0., grown - t) * step(aGrow.z, grown) : 0.;
     vec2 pass = abs(uRun[part] - t); float light = max(tip * .8 * step(who, 1.), wave(aEnds.zw));
-    light = max(light, limb > .5 ? smoothstep(.05, 0., min(pass.x, pass.y)) : fired(t, who));
+    light = max(light, limb > .5 ? max(smoothstep(.05, 0., min(pass.x, pass.y)), smoothstep(uPath[part] + .001, uPath[part] - .02, t) * .8) : max(fired(t, who), uPick[part] * .34));
     float young = mix(.45, 1., smoothstep(0., .16, grown - aGrow.z)), slim = inversesqrt(max(uCam.z / uPx, .6));     // close up, lines stay fine
     vec2 r = max(aGrow.xy * uCam.z * slim * young * (1. + limb * light * .8), vec2(mix(.42 * uPx, .55, uPix)));
     float halo = uPix > .5 ? .5 : mix(7., 16., limb) * uPx + max(r.x, r.y) * 2.;
@@ -142,6 +167,7 @@
     float warm = max(limb, light * .75);
     vec3 c = mix(mix(uTwig, uFold, smoothstep(.3, .8, b)), uEdge, spine * smoothstep(.7, 1., b) * .7);
     c = mix(c, mix(uGold, uLamp, (.55 + .45 * spine) * smoothstep(.45, .9, b)), warm);
+    if (uPix > .5) c *= mix(1., smoothstep(.1, .72, b), limb);                                                       // no glow to dim there, so the line itself dims
     vec3 g = ground(gl_FragCoord.xy); float full = uPix > .5 ? 1. : mix(.3 + .6 * b, b * .94, limb);
     o = vec4(g + open(gl_FragCoord.xy) * (halo * b * b * mix(uGlow * .3, uGold * .2, max(limb, light)) * (1. + light) + (c - g) * core * full), 1);
   }`];
@@ -151,7 +177,7 @@
     ${CORNER}
     int part = int(floor(aHow.x + .001)); float who = fract(aHow.x + .001) / .9, main = aHow.z, grown = spread(part);
     float there = main > .5 ? aHow.w : smoothstep(aNode.w, aNode.w + .05, grown);
-    float light = max(main > .5 ? 0. : fired(aNode.w, who), wave(aNode.xy)), pop = main > .5 || grown > .97 ? 0. : exp(-(grown - aNode.w) * 26.);
+    float light = max(main > .5 ? 0. : max(fired(aNode.w, who), uPick[part] * .3), wave(aNode.xy)), pop = main > .5 || grown > .97 ? 0. : exp(-(grown - aNode.w) * 26.);
     float r = max(aNode.z * uCam.z * (main > .5 ? 1. : pow(max(uCam.z / uPx, .6), -.42)), mix(.9 * uPx, .8, uPix)) * mix(.2, 1., there) * (1. + pop * .7 + light * .5);
     float R = uPix > .5 ? r * (main > .5 ? 3.4 : 1.1) + 1. : main > .5 ? r * 11. : r * 5. + 3. * uPx;
     vP = corner * R; vI = vec4(r, aHow.y, main, min(1.2, uLit[part] + light * .5)); vMore = vec3(R, aNode.w, light);
@@ -161,7 +187,7 @@
   void main() {
     float r = vI.x, lit = vI.w, seen = open(gl_FragCoord.xy); vec3 tint = mix(uFold, uGold, step(.86, vI.y));
     if (uPix > .5) {                                      // the arcade's are square, with no glow
-      float d = max(abs(vP.x), abs(vP.y)); vec3 c = vI.z < .5 ? mix(tint, uEdge, .5) * mix(.7, 1., min(lit, 1.)) : d < r ? mix(uLamp, uEdge, step(d, r * .5)) : uLamp * step(r * 1.7, d) * step(d, r * 1.7 + 1.) * lit;
+      float d = max(abs(vP.x), abs(vP.y)); vec3 c = vI.z < .5 ? mix(tint, uEdge, .5) * mix(.7, 1., min(lit, 1.)) : d < r ? mix(uLamp, uEdge, step(d, r * .5)) : uLamp * step(r * 1.7, d) * step(d, r * 1.7 + 1.) * max(lit, .3);
       o = vec4(c * step(d, vI.z < .5 ? r : r * 3.) * seen, 0.); return;
     }
     float d = length(vP), core = smoothstep(r + .6 * uPx, r - .6 * uPx, d), e = clamp((d - r) / (vMore.x - r), 0., 1.);
@@ -205,38 +231,52 @@
   };
 
   // ---- Where everything is. False if the words would not fit. ----
-  let W, H, stacked = false, quality = 1, views = [], wide, whole, veil, cover, dot = [17, 8];
+  const narrow = matchMedia("(max-width: 759px), (max-width: 999px) and (orientation: portrait)");       // the words go under the drawing, as in brain.css
+  let W, H, stacked = false, quality = 1, views = [], wide, whole, read, over = 0, flies = false, under = [], words, dot = [17, 8];
   const measure = () => {
     if (!alive || !on) return false;
-    W = win.clientWidth; H = win.clientHeight; stacked = innerWidth < 1000;
-    const gap = stacked && innerWidth < 760 ? 24 : 40, tall = Math.max(...parts.map((li) => li.offsetHeight)), roof = title.offsetTop + title.offsetHeight;
-    const say = stacked ? Math.max(Math.min(H - tall - gap, H * .62), roof + 150) : Math.max(roof + 28, H * .53 - tall / 2);
-    if (say + tall > H - 18) return false;
-    win.style.setProperty("--say", say.toFixed(1) + "px");
-    const mid = (roof + say) / 2 / H, side = parts[0].offsetLeft + parts[0].offsetWidth;
-    const close = stacked ? 1.9 * Math.sqrt(clamp(W / 362, .8, 2.2)) : 2.9 * Math.sqrt(H / 768);
-    const at = stacked ? [[.5, mid + .1], [.5, mid], [.5, mid], [.5, mid], [.5, mid], [.42, mid]] : [[.68, .72], [.72, .5], [.67, .47], [.7, .5], [.66, .5], [.56, .48]];
+    const bar = nav.offsetHeight; win.style.setProperty("--nav", bar + "px");
+    W = win.clientWidth; H = win.clientHeight; stacked = narrow.matches;
+    const phone = innerWidth < 760, high = parts.map((li) => li.offsetHeight), tall = Math.max(...high), roof = title.offsetTop + title.offsetHeight;
+    const top = stacked ? Math.max(Math.min(H - tall - (phone ? 24 : 40), H * (phone ? .68 : .75)), roof + 150) : Math.max(roof + 24, (H + bar) / 2 - tall / 2);
+    if (top + tall > H - 16) return false;
+    win.style.setProperty("--say", top.toFixed(1) + "px");
+    const left = parts[0].offsetLeft, right = left + parts[0].offsetWidth;
+    words = { left, right, top, high, roof, bar };
+
+    // Close up: a neuron sits in the middle of the room the words leave.
+    const mid = (roof + top) / 2 / H, fx = (right + W) / 2 / W, fy = (H + bar) / 2 / H, close = stacked ? 1.9 * clamp(W / 362, .8, 2.2) ** .5 : 2.9 * (W * H / 1.06e6) ** .35;
+    const at = stacked ? [[.5, mid + .1], [.5, mid], [.5, mid], [.5, mid], [.5, mid], [.42, mid]] : [[fx, fy + .2], [fx + .02, fy], [fx, fy - .03], [fx + .02, fy], [fx - .02, fy], [fx - .14, fy - .02]];
     views = SIX.map(([x, y], i) => ({ x, y, z: close * (i ? 1 : .86), fx: at[i][0], fy: at[i][1] }));
-    wide = stacked ? { x: 640, y: 262, z: close * .74, fx: .5, fy: mid } : { x: 548, y: 300, z: Math.min(close * .74, W * .82 / 566), fx: .53, fy: .52 };
-    const all = stacked ? Math.min(W / 880, (H - roof - 50) / 920) : Math.min((H - 96) / 845, W / 1280);
-    whole = { x: WHOLE[0], y: WHOLE[1], z: all, fx: stacked ? .505 : .53, fy: stacked ? Math.max(.53, (roof + 24 + all * 470) / H) : .53 };
-    names.style.cssText = `--u:${whole.z}px;left:${W * whole.fx - whole.x * whole.z}px;top:${H * whole.fy - whole.y * whole.z}px`;
-    dot = stacked && innerWidth < 760 ? [11, 5] : [17, 8];
-    veil = stacked ? [(say - 14) / H - .1, (say - 14) / H, 1] : [(side + 14) / W, (side + 14) / W + .11, 0];       // clear, then full, along x or down y
-    cover = stacked ? [2, (roof + 4) / H, .06] : [(title.offsetLeft + title.offsetWidth - 14) / W, (roof - 8) / H, .16];
-    const px = inArcade() ? (W < 600 ? 2 : 3) : Math.max(1 / Math.min(2, devicePixelRatio || 1), Math.sqrt(W * H / 4.4e6)) / quality;
+    wide = stacked ? { x: 640, y: 262, z: close * .74, fx: .5, fy: mid } : { x: 548, y: 300, z: Math.min(close * .74, W * .82 / 566), fx: .53, fy };
+
+    // The whole brain, with its names: 827 units across and 844 from pstack's name to cmux.
+    const base = { x: WHOLE[0], y: WHOLE[1] };
+    over = 0; flies = false; under = [];
+    if (stacked) {                                                          // under the heading, moving up to make room for the words
+      const from = roof + 38, z = Math.min(W / 870, (H - from - 62) / 844), fit = (top - 34 - from) / 844, slack = Math.max(0, H - from - 62 - 844 * z);
+      const put = (z, down) => ({ ...base, z, fx: .505, fy: (from + down + 438 * z) / H });
+      over = fit < Math.min(z, .39) ? 1 : 0; flies = over && !hovers.matches;                     // no room for both: a tap flies in to the neuron, a mouse gets the words over the stem
+      read = put(over ? z : Math.min(z, fit), 0); whole = hovers.matches ? read : put(z, slack * .42);
+      if (over) under = tags.map((t, i) => flies || H * read.fy + (SIX[i][1] - WHOLE[1] + (t.classList.contains("down") ? +t.style.getPropertyValue("--far") : 0)) * z > top - 50);
+    } else {                                                                // beside the words, so they never meet
+      const z = Math.min((H - bar - 88) / 844, (W - 84 - right) / 827);
+      whole = read = { ...base, z, fx: (right + 48 + W - 36) / 2 / W, fy: (bar + 46 + (H - bar - 88 - 844 * z) / 2 + 438 * z) / H };
+    }
+    dot = phone ? [11, 5] : [17, 8];
+    const px = inArcade() ? (W < 600 ? 2 : 3) : Math.max(1 / Math.min(2, devicePixelRatio || 1), Math.sqrt(W * H / 4.8e6)) / quality;
     const [cols, rows] = [W, H].map((v) => Math.max(1, Math.round(v / px)));
     if (up && near) {
       if (canvas.width !== cols) canvas.width = cols;
       if (canvas.height !== rows) canvas.height = rows;
       canvas.style.imageRendering = inArcade() ? "pixelated" : "";
     }
-    drawn = ""; words = ""; draw();
+    drawn = said = pinned = ""; draw();
     return true;
   };
 
   // ---- State: below 0 it comes into view, then ALL screens of growing, then it lets go ----
-  let now = -1, last = 0, slow = 0, raf = 0, drawn = "", words = "", clock = 0, moved = 0, signal = { to: 0, d: 0, wait: 0 };
+  let now = -1, last = 0, slow = 0, raf = 0, drawn = "", said = "", pinned = "", clock = 0, moved = 0, signal = { to: 0, d: 0, wait: 0 };
   const target = () => {
     const tall = stage.clientHeight, t = -run.getBoundingClientRect().top, held = run.offsetHeight - tall;
     return t < 0 ? Math.max(-1, t / tall) : Math.min(ALL, t / held * ALL);
@@ -247,17 +287,47 @@
     return way;
   };
   const place = (way, d) => { for (const leg of way) { if (d <= leg.long) return [leg.r, leg.end * d / leg.long]; d -= leg.long; } return null; };
-  const say = (step, s, z) => {                                             // the words: one description at a time, then the names
-    const is = [step, s.toFixed(3), z.toFixed(3)].join();
-    if (is === words) return;
-    words = is;
+  const say = (step, s, z) => {                                             // the words: one description at a time, then the names, then whichever you point at
+    const is = [step, s.toFixed(3), z.toFixed(3), sel.map((v) => v.toFixed(2))].join(), any = Math.max(...sel);
+    if (is === said) return;
+    said = is;
     parts.forEach((li, i) => {
       const come = i > step ? 0 : i < step ? 1 : i ? smooth(...TELL[i], s) : 1, go = i < step - 1 ? 1 : i === step - 1 ? smooth(0, .13, s) : i === 5 ? smooth(0, .13, z) : 0;
-      const seen = come * (1 - go);
-      li.style.opacity = seen.toFixed(3); li.style.transform = seen < 1 ? `translateY(${((1 - come) * 12 - go * 12).toFixed(1)}px)` : "";
+      const back = smooth(.45, 1, sel[i]), seen = Math.max(come * (1 - go), back);
+      li.style.opacity = seen.toFixed(3); li.style.transform = seen < 1 ? `translateY(${(z === 1 || back ? (1 - back) * 8 : (1 - come) * 12 - go * 12).toFixed(1)}px)` : "";
       li.classList.toggle("on", seen > .5);
     });
-    tags.forEach((t, i) => (t.style.opacity = smooth(.66 + i * .025, .8 + i * .025, z).toFixed(3)));
+    tags.forEach((t, i) => { t.style.opacity = (smooth(.66 + i * .025, .8 + i * .025, z) * (under[i] ? 1 - any : mix(1, .5, any * (1 - sel[i])))).toFixed(3); t.classList.toggle("on", sel[i] > .5); });
+    hint.style.opacity = (smooth(.9, 1, z) * (1 - smooth(0, .5, any))).toFixed(3);
+    win.classList.toggle("up", now >= WHOLE_AT && !(flies && any));
+  };
+  const pin = (cam) => {                                                    // the names and the buttons stay on their neurons
+    const is = [cam.z.toFixed(4), (W * cam.fx - cam.x * cam.z).toFixed(1), (H * cam.fy - cam.y * cam.z).toFixed(1)];
+    if (is.join() === pinned) return;
+    pinned = is.join(); ["--zoom", "--ox", "--oy"].forEach((name, i) => win.style.setProperty(name, is[i] + "px"));
+  };
+
+  // ---- Pointing at a neuron ----
+  let picked = -1, kept = false, leaving = 0, entering = 0; const sel = [0, 0, 0, 0, 0, 0], path = [0, 0, 0, 0, 0, 0, 0];
+  const pick = (i, keep = false) => { clearTimeout(leaving); clearTimeout(entering); kept = keep; if (i !== picked) { picked = i; reached = false; } moved = clock; wake(); };
+  const leave = () => { clearTimeout(leaving); if (!kept) leaving = setTimeout(() => pick(-1), 900); };          // long enough to reach the words, which hold it open
+  let reached = false;
+  const follow = (dt) => {                                                  // ease towards what is picked; true while anything still moves
+    let busy = false;
+    for (let i = 0; i < 6; i++) { const to = i === picked && now >= WHOLE_AT ? 1 : 0; if (sel[i] !== to) { sel[i] = clamp(sel[i] + Math.sign(to - sel[i]) * dt / .26); busy = true; } }
+    const way = picked >= 0 && now >= WHOLE_AT ? route(picked) : []; let open = true;
+    for (const leg of way) if (open) {                                      // the light has to come up from cmux, limb by limb
+      const by = dt * 2600 * leg.end / leg.long, gap = leg.end + .02 - path[leg.r];
+      if (Math.abs(gap) > .0005) { path[leg.r] += clamp(gap, -by, by); busy = true; }
+      open = Math.abs(gap) <= by;
+    }
+    for (let i = 0; i < 6; i++) if (path[i] && !way.some((l) => l.r === i)) { path[i] = Math.max(0, path[i] - dt * 1.5); busy = true; }
+    if (way.length && open && !reached) { reached = true; signal = { to: picked, d: -1, wait: .9, hit: picked, when: clock }; }
+    return busy;
+  };
+  const glide = (a, b, t) => {                                              // zoom evenly, and pan only as fast as the zoom allows
+    const z = Math.exp(mix(Math.log(a.z), Math.log(b.z), t)), w = Math.abs(a.z - b.z) < .01 ? t : (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z);
+    return { x: mix(a.x, b.x, w), y: mix(a.y, b.y, w), z, fx: mix(a.fx, b.fx, t), fy: mix(a.fy, b.fy, t) };
   };
   const draw = () => {
     if (!on || !views.length) return;
@@ -267,15 +337,15 @@
     if (!up || !near) return;
 
     // How far each part has grown, and how bright it is.
-    const grown = [0, 0, 0, 0, 0, 0, 0], lit = [0, 0, 0, 0, 0, 0, 0], bloom = [0, 0, 0, 0, 0, 0], runs = new Float32Array(14).fill(-9), all = smooth(.3, .75, z);
+    const grown = [0, 0, 0, 0, 0, 0, 0], lit = [0, 0, 0, 0, 0, 0, 0], bloom = [0, 0, 0, 0, 0, 0], any = Math.max(...sel), runs = new Float32Array(14).fill(-9), all = smooth(.3, .75, z);
     for (let i = 0; i < 6; i++) {
       const v = clamp((now - START[i]) / STEPS[i]), begins = i === 5 ? .28 : 0;                                      // AWS waits for the light to go back to gstack
       grown[i] = !i ? .34 * enter + .66 * clamp(now / STEPS[0] / .95) : v < ARRIVE[i] ? .4 * smooth(-.15, 1.1, (v - begins) / (ARRIVE[i] - begins)) * (v > begins ? 1 : 0) : .4 + .6 * (1 - (1 - clamp((v - ARRIVE[i]) / (.92 - ARRIVE[i]))) ** 1.5);
       const after = i < 5 ? smooth(.1, .45, (now - START[i + 1]) / STEPS[i + 1]) : 0;
-      lit[i] = mix(mix(1, .35, after), 1, all);
+      lit[i] = mix(mix(mix(1, .35, after), 1, all), mix(-.4, 1.3, sel[i]), any);
       bloom[i] = i ? clamp((v - ARRIVE[i] + .02) / .26) : clamp((now + .55) / .4);
     }
-    grown[6] = smooth(.16, .72, z); lit[6] = 1;
+    grown[6] = smooth(.16, .72, z); lit[6] = mix(1, 0, any);
     // gstack also finishes the feature: before AWS, the light goes back to it.
     if (step === 5 && s < .27) {
       const out = route(4), home = route(1), split = out.findIndex((l, i) => l.r !== home[i]?.r), back = [];
@@ -299,21 +369,27 @@
       const far = Math.hypot(b.x - a.x, b.y - a.y), dip = 1 - Math.sin(Math.PI * e) * clamp(far / 1100, 0, .34);
       cam = { x: mix(mix(a.x, tx, w), b.x, k), y: mix(mix(a.y, ty, w), b.y, k), z: mix(a.z, b.z, e) * dip, fx: mix(a.fx, b.fx, e), fy: mix(a.fy, b.fy, e) };
     }
-    const out = smooth(0, .74, z);
-    if (z > 0) {
-      const a = views[5], b = whole, zoom = Math.exp(mix(Math.log(a.z), Math.log(b.z), out)), w = (1 / zoom - 1 / a.z) / (1 / b.z - 1 / a.z);
-      cam = { x: mix(a.x, b.x, w), y: mix(a.y, b.y, w), z: zoom, fx: mix(a.fx, b.fx, out), fy: mix(a.fy, b.fy, out) };
-    }
-    const lift = step === 5 && !stacked ? Math.max(smooth(.06, .4, z), smooth(.06, .17, s) * (1 - smooth(.27, .4, s))) : smooth(.06, .4, z), hide = stacked ? [mix(veil[0], 1.02, lift), mix(veil[1], 1.14, lift), 1, 0] : [mix(veil[0], -.13, lift), mix(veil[1], -.01, lift), 0, 0];
+    let out = smooth(0, .74, z); const room = smooth(0, 1, any);
+    if (z > 0) cam = glide(views[5], whole, out);
+    if (room && flies) {
+      const sum = sel.reduce((a, b) => a + b), at = Object.fromEntries(Object.keys(whole).map((k) => [k, views.reduce((a, v, i) => a + v[k] * sel[i] / sum, 0)]));
+      cam = glide(cam, { ...at, z: at.z * .8 }, room); out *= 1 - room;
+    } else if (room && whole !== read) cam = glide(cam, read, room);
+    if (z > .5) pin(cam);
+    // The clearing the words stand in: it fits the description on show, and closes when there is none.
+    const lift = step === 5 && !stacked ? Math.max(smooth(.06, .4, z), smooth(.06, .17, s) * (1 - smooth(.27, .4, s))) : smooth(.06, .4, z);
+    const { left, right, top, high, roof, bar } = words, deep = step ? mix(high[step - 1], high[step], smooth(.1, .3, s)) : high[0];
+    const text = stacked ? [-W, top - 14, W * 2, H * 2] : [left - 26, roof, right + 4, top + deep + 4], head = stacked ? [-W, 0, W * 2, roof + 2] : [left - 26, 0, left + title.offsetWidth - 20, roof - 6];
+    const soft = [stacked ? H * .1 : 120, Math.max(1 - lift, over * any), stacked ? 46 : 110, bar];
     const ripple = z > .7 && z < 1 ? mix(-160, 1080, (z - .7) / .3) : -999;
-    const is = [now.toFixed(4), act > 0 ? clock.toFixed(3) : 0].join();
+    const is = [now.toFixed(4), act > 0 ? clock.toFixed(3) : 0, any && sel.concat(path).map((v) => v.toFixed(3))].join();
     if (is === drawn) return;
     drawn = is;
 
     const px = canvas.width / W, size = mix(dot[0], dot[1], out), six = [];
     views.forEach((v, i) => {
       const b = bloom[i], there = i ? smooth(0, .3, b) : smooth(0, .5, b), kick = signal.hit === i ? Math.max(0, 1 - (clock - signal.when) / .5) ** 2 * act : 0;
-      six.push(v.x, v.y, (inArcade() ? Math.max(3, size * .55) / 1 : size) / cam.z * (1 + Math.sin(Math.PI * b) * (1 - b) * 1.1 + kick * .22) * mix(.8, 1, lit[i]), b, i, 0, 1, there);
+      six.push(v.x, v.y, (inArcade() ? Math.max(3, size * .55) / 1 : size) / cam.z * (1 + Math.sin(Math.PI * b) * (1 - b) * 1.1 + kick * mix(.22, .5, any) + sel[i] * .4) * mix(.8, 1, Math.max(0, Math.min(1, lit[i]))), b, i, 0, 1, there);
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, sixBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(six));
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -321,7 +397,8 @@
       gl.useProgram(p);
       gl.uniform2f(u.uSize, canvas.width, canvas.height); gl.uniform2f(u.uAt, cam.fx, cam.fy); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z * px);
       gl.uniform1f(u.uPx, px); gl.uniform1f(u.uPix, inArcade() ? 1 : 0); gl.uniform1f(u.uBeat, clock * .16); gl.uniform1f(u.uAct, act); gl.uniform1f(u.uRipple, ripple);
-      gl.uniform1fv(u["uGrown[0]"], grown); gl.uniform1fv(u["uLit[0]"], lit); gl.uniform2fv(u["uRun[0]"], runs); gl.uniform4fv(u.uVeil, hide); gl.uniform3fv(u.uTitle, cover);
+      gl.uniform1fv(u["uGrown[0]"], grown); gl.uniform1fv(u["uLit[0]"], lit); gl.uniform2fv(u["uRun[0]"], runs); gl.uniform1fv(u["uPath[0]"], path); gl.uniform1fv(u["uPick[0]"], [...sel, 0]);
+      gl.uniform4fv(u.uText, text); gl.uniform4fv(u.uTitle, head); gl.uniform4fv(u.uSoft, soft);
       for (const k in colours) gl.uniform3fv(u[k], colours[k]);
     };
     const [ground, branch, neuron] = kits;
@@ -339,8 +416,10 @@
     if (!near || !on || !alive) return;
     const dt = clamp((t - last) / 1000, .001, .05), to = target(); last = t; clock += dt;
     now = Math.abs(to - now) < .0004 ? to : now + (to - now) * (1 - Math.exp(-dt * 14));
+    if (picked >= 0 && to < WHOLE_AT && !spots.querySelector(":focus-visible")) pick(-1);
+    const busy = follow(dt);
     if (up) {
-      const at = now >= END + ZOOM * .8 ? 1 + Math.floor(clock / 3) % 5 : START.findLastIndex((v) => now >= v), long = route(signal.to).reduce((a, l) => a + l.long, 0);
+      const at = picked >= 0 ? picked : now >= END + ZOOM * .8 ? 1 + Math.floor(clock / 3) % 5 : START.findLastIndex((v) => now >= v), long = route(signal.to).reduce((a, l) => a + l.long, 0);
       if (signal.wait > 0) { if ((signal.wait -= dt) <= 0) signal = { ...signal, to: Math.max(0, at), d: 0 }; }
       else if ((signal.d += dt * 520) > long) { if (now >= START[signal.to]) signal = { ...signal, hit: signal.to, when: clock }; signal.d = -1; signal.wait = 1.1; }
     }
@@ -348,7 +427,7 @@
     // A slow graphics chip gets a coarser picture instead of a stutter.
     slow = dt > .024 ? slow + 1 : Math.max(0, slow - .5);
     if (slow > 40 && quality > .5 && up) { quality -= .2; slow = 0; measure(); }
-    if (now !== to || (up && clock - moved < 23)) raf = requestAnimationFrame(frame);        // left alone, it settles and stops
+    if (now !== to || busy || (up && clock - moved < 23)) raf = requestAnimationFrame(frame);        // left alone, it settles and stops
   };
   const wake = () => { if (!raf && near && on && alive) { last = performance.now() - 16; raf = requestAnimationFrame(frame); } };
 
@@ -390,6 +469,28 @@
     if (!on || li.classList.contains("on") || !e.target.matches(":focus-visible")) return;
     scrollTo({ top: run.getBoundingClientRect().top + scrollY + (START[i] + STEPS[i] * .8) / ALL * (run.offsetHeight - stage.clientHeight) });
   }));
+  // The neurons and their names: hover shows, a click or a tap keeps, anywhere else lets go.
+  [...spots.children].forEach((b, i) => {
+    for (const el of [b, tags[i].firstElementChild]) {
+      el.addEventListener("pointerenter", (e) => {                          // brushing past another on the way to the words does not switch to it
+        if (e.pointerType === "touch") return;
+        clearTimeout(entering); entering = setTimeout(() => pick(i, kept && i === picked), picked < 0 || picked === i ? 0 : 140);
+      });
+      el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") { clearTimeout(entering); leave(); } });
+      el.addEventListener("click", () => pick(i, true));
+    }
+    b.addEventListener("focus", () => {
+      if (!on || !b.matches(":focus-visible")) return;
+      if (now < WHOLE_AT) scrollTo({ top: run.getBoundingClientRect().top + scrollY + (END + ZOOM + .1) / ALL * (run.offsetHeight - stage.clientHeight) });
+      pick(i, true);
+    });
+    b.addEventListener("blur", () => { if (picked === i) pick(-1); });
+    parts[i].addEventListener("pointerenter", () => { if (picked === i) clearTimeout(leaving); });
+    parts[i].addEventListener("pointerleave", (e) => { if (picked === i && e.pointerType !== "touch") leave(); });
+  });
+  win.addEventListener("pointermove", (e) => { if (picked >= 0 && e.pointerType !== "touch" && !e.target.closest("button, .brain-names b, .brain-parts") && (stacked ? e.movementY > 0 : e.movementX < 0)) leave(); });       // still on its way to them
+  win.addEventListener("click", (e) => { if (picked >= 0 && !e.target.closest("button, .brain-names b, .brain-parts")) pick(-1); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && picked >= 0) pick(-1); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); up = false; });
   canvas.addEventListener("webglcontextrestored", () => { if (tree && alive) { begin(); wake(); } });
 })();

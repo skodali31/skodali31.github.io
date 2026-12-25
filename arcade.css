@@ -236,21 +236,23 @@ html:root.arcade {
   & .timeline p:not(.when) { line-height: 1.22; }
 
   /* ---- Setup: the brain on a screen (its colours are in brain.css) ---- */
-  & .brain-window { box-shadow: 0 -4px var(--blue), 0 4px var(--blue), -4px 0 var(--blue), 4px 0 var(--blue); }
-  & .brain-window::after { box-shadow: none; }
   & .brain-window .section-title { font-size: 1.35rem; max-width: 13em; }
   & .brain-parts h3 { font-size: 1.05rem; line-height: 1.5; color: var(--blue); }
   & .brain-parts p { font-size: 1.5rem; line-height: 1.25; }
   & .brain-parts strong { font-weight: 400; color: var(--accent); }
+  & .brain-hint { font-size: 1.4rem; }
+  & .brain-run { --sheet-1: var(--cut-1); --sheet-2: var(--cut-4); --sheet-3: var(--cut-3); --smooth: none; --stepped: inline; }
   & .brain-names span { font-size: .72rem; font-weight: 400; }
   & .brain-names .two b { width: 14.5em; }
   & .brain-art img { content: url("assets/brain-arcade.png?v=1"); image-rendering: pixelated; }
+  @media (max-width: 999px) {
+    & .brain-names span { font: 400 clamp(1rem, 5vw, 1.2rem)/.9 var(--sans); }
+    & .brain-names .two b { width: 6.2em; }
+  }
   @media (max-width: 759px) {
     & .brain-window .section-title { font-size: 1rem; }
     & .brain-parts h3 { font-size: .9rem; }
     & .brain-parts p { font-size: 1.35rem; line-height: 1.2; }
-    & .brain-names span { font: 400 clamp(1rem, 5vw, 1.2rem)/.9 var(--sans); }
-    & .brain-names .two b { width: 6.2em; }
   }
 
   /* ---- About ---- */
