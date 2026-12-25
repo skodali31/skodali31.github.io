@@ -1,14 +1,18 @@
 // Footer year
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Themes. Light or dark, plus the arcade look, which sits on top of either and
-// is off unless the joystick turned it on; all of it is remembered. Where View
-// Transitions are supported the new theme spreads out in a circle from the
-// button; otherwise, and with reduced motion, it switches instantly.
+// Themes. One button walks through all three: day, night, arcade and round
+// again. Day and night are colours (data-theme on <html>); the arcade look sits
+// on top of them (.arcade). The choice is remembered. Where View Transitions are
+// supported the new theme spreads out in a circle from the button; otherwise,
+// and with reduced motion, it switches instantly.
 const root = document.documentElement;
 const themeToggle = document.querySelector(".theme-toggle");
-const arcadeToggle = document.querySelector(".arcade-toggle");
 const inArcade = () => root.classList.contains("arcade");
+const THEMES = CSS.supports("selector(&)") ? ["day", "night", "arcade"] : ["day", "night"];      // arcade.css needs nested rules
+const theme = () => inArcade() ? "arcade" :
+  root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches) ? "night" : "day";
+const themeAfter = (name) => THEMES[(THEMES.indexOf(name) + 1) % THEMES.length];
 
 // Into the arcade the same circle spreads in big pixels with a ragged rim. Each
 // block of the screen gets a time, by distance from the button plus a little
@@ -50,6 +54,7 @@ const pixelSpread = (x, y, radius) => {
   play(now, "new"); play(old, "old");
 };
 
+let spreading;
 const switchTheme = (from, apply, pixels = false) => {
   if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
   const r = from.getBoundingClientRect();
@@ -57,7 +62,7 @@ const switchTheme = (from, apply, pixels = false) => {
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   root.classList.toggle("pixel-switch", pixels);
   root.classList.add("theme-switching");               // freeze colour transitions in the snapshot
-  const t = document.startViewTransition(apply);
+  const t = spreading = document.startViewTransition(apply);
   t.ready.then(() => {
     if (pixels) return pixelSpread(x, y, radius);
     root.animate(
@@ -65,7 +70,7 @@ const switchTheme = (from, apply, pixels = false) => {
       { duration: 700, easing: "cubic-bezier(.77, 0, .175, 1)", pseudoElement: "::view-transition-new(root)" }
     );
   }).catch(() => {});
-  t.finished.finally(() => root.classList.remove("theme-switching", "pixel-switch"));
+  t.finished.finally(() => { if (t === spreading) root.classList.remove("theme-switching", "pixel-switch"); });
 };
 
 // The arcade type is a different size, so the page changes length. Hold on to
@@ -79,7 +84,6 @@ const setArcade = (on) => {
   root.style.overflowAnchor = "none";                  // or the browser corrects for it a second time
   root.classList.toggle("arcade", on);
   try { on ? localStorage.setItem("arcade", "1") : localStorage.removeItem("arcade"); } catch (e) {}
-  labelThemes();
   if (here && !top) {
     const into = Math.min(1, (LINE - was.top) / was.height);
     const hold = () => {
@@ -94,40 +98,46 @@ const setArcade = (on) => {
   dispatchEvent(new Event("restyle"));
   dispatchEvent(new Event("resize"));                   // the course, the bubble and the rail measure again
 };
-const labelThemes = () => {
-  const on = inArcade();
-  arcadeToggle.setAttribute("aria-pressed", on);
-  arcadeToggle.dataset.tip = on ? "leave the arcade" : "arcade theme";
-  themeToggle.setAttribute("aria-label", on ? "Leave the arcade theme" : "Switch light or dark mode");
+let asked = null;                                       // the theme clicked for, until it is on
+const wear = (name) => {
+  asked = null;
+  if (name !== "arcade") {
+    root.dataset.theme = name === "night" ? "dark" : "light";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  }
+  if (inArcade() !== (name === "arcade")) setArcade(name === "arcade");
+  labelTheme();
 };
-labelThemes();
+const labelTheme = () => {
+  const now = theme(), next = themeAfter(now);
+  themeToggle.dataset.tip = `switch to ${next}`;
+  themeToggle.setAttribute("aria-label", `Theme: ${now}. Switch to ${next}`);
+};
+labelTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", labelTheme);
 
-// The pixel typefaces are only fetched when someone heads for the joystick.
+// The pixel typefaces are only fetched once the arcade is the next stop and
+// someone is at the button.
 let faces;
 const loadFaces = () => faces ||= Promise.race([
   Promise.all(['16px "Press Start 2P"', '16px "VT323"'].map((f) => document.fonts?.load(f))).catch(() => {}),
   new Promise((r) => setTimeout(r, 1500)),
 ]);
-["pointerenter", "focus"].forEach((e) => arcadeToggle.addEventListener(e, loadFaces));
-let wantArcade = inArcade();
-const goArcade = async (on, from) => {
-  wantArcade = on;
-  if (on) await loadFaces();
-  if (on !== wantArcade || on === inArcade()) return;   // changed their mind meanwhile
-  switchTheme(from, () => setArcade(on), on);
-};
-arcadeToggle.addEventListener("click", () => goArcade(!wantArcade, arcadeToggle));
-
-themeToggle.addEventListener("click", () => {
-  if (inArcade()) return goArcade(false, themeToggle);  // back to the light or dark page they came from
-  const isDark =
-    root.dataset.theme === "dark" ||
-    (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  const next = isDark ? "light" : "dark";
-  switchTheme(themeToggle, () => {
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) {}
-  });
+const headStart = () => { if (themeAfter(theme()) === "arcade") loadFaces(); };
+["pointerenter", "focus"].forEach((e) => themeToggle.addEventListener(e, headStart));
+themeToggle.addEventListener("click", async () => {
+  const next = asked = themeAfter(asked || theme());
+  if (next === "arcade") await loadFaces();
+  if (next !== asked) return;                           // clicked on meanwhile
+  if (next === theme()) return void (asked = null);
+  switchTheme(themeToggle, () => { wear(next); headStart(); }, next === "arcade");
+});
+// While a theme spreads, the browser gives every click to the page as a whole.
+// The ones on the button still count, so quick clicks walk straight on.
+root.addEventListener("click", (e) => {
+  if (e.target !== root || !root.classList.contains("theme-switching")) return;
+  const r = themeToggle.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) themeToggle.click();
 });
 
 // The 8-bit runner and snail. Each letter is a colour, each character one
@@ -680,7 +690,7 @@ sections.forEach((s) => s && spy.observe(s));
   };
   // Only when this button is what the mouse is heading for: it has to be closer
   // than its neighbours, and the mouse has to linger instead of passing by.
-  const neighbours = document.querySelectorAll(".theme-toggle, .arcade-toggle, .menu-toggle");
+  const neighbours = document.querySelectorAll(".theme-toggle, .menu-toggle");
   const gap = (el, e) => {                              // from the pointer to the edge of a control
     const r = el.getBoundingClientRect();
     if (!r.width) return Infinity;

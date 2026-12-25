@@ -1,12 +1,12 @@
-/* Arcade theme. An extra look on top of styles.css, switched on by the
-   joystick button, which puts .arcade on <html>. Every rule here lives inside
+/* Arcade theme. An extra look on top of styles.css, the third stop
+   of the theme button, which puts .arcade on <html>. Every rule here lives inside
    that one block, so with the switch off this file does nothing at all.
    The 8-bit runner and snail are drawn in script.js. */
 html:root.arcade {
   color-scheme: dark;
   --bg: #0c0a20; --surface: #17143a; --text: #fff6e0; --muted: #b9b4dc; --border: #3a3478;
   --accent: #ffd23f; --accent-hover: #ffe27a; --accent-soft: #2a2560; --on-accent: #0c0a20;
-  --blue: #4db5ff; --red: #ff5470; --mint: #4dffb0; --cream: #fff6e0; --screen: #05040f;
+  --blue: #4db5ff; --red: #ff5470; --mint: #4dffb0; --cream: #fff6e0; --screen: #05040f; --theme-at: 2;
   --serif: "Press Start 2P", ui-monospace, monospace; --sans: "VT323", ui-monospace, monospace;
   --radius: 0px; --shadow: none; --shot-shadow: none; --glass-shadow: none; --rim-hi: transparent; --rim-lo: transparent;
   scroll-padding-top: 128px; font-synthesis: none;
@@ -39,11 +39,11 @@ html:root.arcade {
     --e: var(--border); border: 0;
     box-shadow: 0 -4px var(--e), 0 4px var(--e), -4px 0 var(--e), 4px 0 var(--e);
   }
-  & :is(.btn, .nav-links, .theme-toggle, .quiet-toggle, .arcade-toggle, .menu-toggle) {
+  & :is(.btn, .nav-links, .theme-toggle, .quiet-toggle, .menu-toggle) {
     --e: var(--border); border: 0;
     box-shadow: 0 -3px var(--e), 0 3px var(--e), -3px 0 var(--e), 3px 0 var(--e);
   }
-  & :is(.theme-toggle, .quiet-toggle, .arcade-toggle, .menu-toggle):hover { --e: var(--accent); }
+  & :is(.theme-toggle, .quiet-toggle, .menu-toggle):hover { --e: var(--accent); }
 
   /* ---- Header ---- */
   & .nav { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -53,9 +53,11 @@ html:root.arcade {
   & .nav-links a { padding: 8px 16px; font-size: 1.35rem; font-weight: 400; line-height: 28px; }
   & .nav-links a.active { background: var(--accent); color: var(--on-accent); }
   & .menu-toggle { font-size: 1.3rem; font-weight: 400; }
-  & .arcade-toggle { background: var(--accent); color: var(--on-accent); }
-  & .arcade-toggle .ball { fill: var(--red); }
-  & .arcade-toggle .shine { fill: var(--cream); }
+  & .theme-toggle .joystick { display: block; width: 24px; height: 18px; }
+  & .which { --dot: 4px; }
+  & .theme-toggle:hover { color: var(--text); }
+  & .theme-toggle .ball { fill: var(--red); }
+  & .theme-toggle .shine { fill: var(--cream); }
   & .quiet-toggle { --accent: #4db5ff; overflow: visible; }
   & .quiet-toggle > svg { display: none; }
   & .quiet-toggle > .bit { display: block; shape-rendering: crispEdges; }
@@ -66,7 +68,7 @@ html:root.arcade {
   &.jailed .quiet-toggle .bit .inmate { transform: translate(-2px, 0); transition: transform .14s steps(2); }
   & .quiet-toggle .bit .gate { transform: translateY(-46px); transition: transform .4s steps(8) .08s; }
   &.jailed .quiet-toggle .bit .gate { transform: none; transition: transform .28s steps(7); }
-  & :is(.quiet-toggle, .arcade-toggle)::after { background: var(--cream); color: var(--bg); font: 400 1.1rem/1.1 var(--sans); top: calc(100% + 6px); }
+  & :is(.quiet-toggle, .theme-toggle)::after { background: var(--cream); color: var(--bg); font: 400 1.1rem/1.1 var(--sans); top: calc(100% + 6px); }
 
   /* ---- The 5K: a brick course with a coin at every kilometre ---- */
   & .race { height: 46px; margin-top: -8px; }

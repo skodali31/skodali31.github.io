@@ -14,8 +14,8 @@ Then open http://localhost:8080. The live site is at https://skodali31.github.io
 
 - `index.html`: all of the content (intro, projects, Claude Code setup, experience, about, contact)
 - `styles.css`: the look. The colours are set at the top; change `--accent` to re-theme
-- `arcade.css`: the optional arcade theme, switched on by the joystick button
-- `script.js`: light/dark and arcade toggles, mobile menu, nav highlighting and fade-in on scroll
+- `arcade.css`: the arcade theme, the third stop of the theme button
+- `script.js`: the theme button (day, night, arcade), mobile menu, nav highlighting and fade-in on scroll
 - `opening.js`, `dive.js`, `light.js`, `brain.js`, `brain.css`, `climb.js`, `scenes.js`, `finish.css`: the motion, in page order: the opening, the fall into the Tempo demo, one scroll animation per section (the projects are pressed into the paper until the sun reaches them, my setup grows as a network that turns out to be a brain, a paper mountain stands up at the head of Experience, the skills tidy themselves, the lamps come on), and the town with the race bib at the foot of the page
 - `tools/grow-brain.mjs`: grows the brain and saves it as `assets/brain.bin`; only needed to change its shape (`node tools/grow-brain.mjs`)
 
