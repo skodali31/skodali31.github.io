@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="dive.css?v=3" />
   <link rel="stylesheet" href="climb.css?v=1" />
   <link rel="stylesheet" href="brain.css?v=2" />
+  <link rel="stylesheet" href="pieces.css?v=1" />
   <link rel="stylesheet" href="scenes.css?v=2" />
   <link rel="stylesheet" href="light.css?v=2" />
   <script>
@@ -44,11 +45,11 @@
       if (localStorage.getItem("arcade")) document.documentElement.classList.add("arcade");
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
-    // The paper tunnel at the top (dive.js), the brain in Setup (brain.js) and the
-    // paper mountain at Experience (climb.js) need WebGL 2, motion allowed and enough height.
+    // The paper tunnel at the top (dive.js), the brain in Setup (brain.js), the
+    // chess board in Skills (pieces.js) and the paper mountain at Experience (climb.js) need WebGL 2, motion allowed and enough height.
     if (window.WebGL2RenderingContext && matchMedia("(min-width: 900px) and (min-height: 540px), (min-height: 600px)").matches &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("dive", "brain", "climb");
+      document.documentElement.classList.add("dive", "brain", "pieces", "climb");
       document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: "assets/cut/rings.webp?v=1" }));
     }
     // Entry animation: first visit per session only, never with a deep link
@@ -87,6 +88,7 @@
         <ul class="nav-links glass" id="nav-links">
           <li><a href="#work">Projects</a></li>
           <li><a href="#setup">Setup</a></li>
+          <li><a href="#skills">Skills</a></li>
           <li><a href="#experience">Experience</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#contact">Contact</a></li>
@@ -273,6 +275,39 @@
       </div>
     </section>
 
+    <section id="skills" class="section" aria-labelledby="skills-title">
+      <div class="piece-run"><div class="piece-stage"><div class="container piece-window">
+        <h2 id="skills-title" class="section-title">Custom Claude Skills</h2>
+        <div class="piece-art" aria-hidden="true"><img alt="" width="1029" height="590" loading="lazy" src="assets/pieces-day.webp?v=1" /></div>
+        <ul class="piece-list" role="list">
+          <li>
+            <h3>rederive</h3>
+            <p>Helps me truly understand a codebase. Instead of explaining the code, it asks me questions until I work out the design decisions myself.</p>
+          </li>
+          <li>
+            <h3>make-it-100x</h3>
+            <p>Takes a feature that works and pushes for a 100x gain in speed, efficiency or quality, or proves why it can't go further.</p>
+            <div class="piece-proof">
+              <p class="stat"><span class="stat-num" role="img" aria-label="6.9×">6.9×</span> <span class="stat-label">faster on rivals-review</span></p>
+              <p>A full match review went from 326 seconds to 47. Testing puts my Mac's limit at about 15×.</p>
+            </div>
+          </li>
+          <li>
+            <h3>tell-me-about-yourself</h3>
+            <p>Turns a job posting into a one-minute interview introduction tailored to the role and company.</p>
+          </li>
+          <li>
+            <h3>humanize</h3>
+            <p>Rewrites AI-sounding text so it reads like a person wrote it, while keeping every fact.</p>
+          </li>
+          <li>
+            <h3>website-builder</h3>
+            <p>Combines five design skills into one that plans a website, builds it, and checks it before calling it done.</p>
+          </li>
+        </ul>
+      </div></div></div>
+    </section>
+
     <section id="experience" class="container section" aria-labelledby="exp-title">
       <div class="climb-run"><div class="climb-stage">
         <h2 class="section-title" id="exp-title">Experience</h2>
@@ -382,8 +417,9 @@
   <script src="opening.js?v=1"></script>
   <script src="light.js?v=2"></script>
   <script src="brain.js?v=2" onerror="document.documentElement.classList.remove('brain')"></script>
+  <script src="pieces.js?v=1" onerror="document.documentElement.classList.remove('pieces')"></script>
   <script src="climb.js?v=1" onerror="document.documentElement.classList.remove('climb')"></script>
   <script src="scenes.js?v=3"></script>
-  <script src="script.js?v=61"></script>
+  <script src="script.js?v=62"></script>
 </body>
 </html>

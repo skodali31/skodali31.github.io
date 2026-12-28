@@ -78,7 +78,7 @@ const switchTheme = (from, apply, pixels = false) => {
 const setArcade = (on) => {
   const LINE = innerHeight * 0.35;
   const top = scrollY < 40, end = scrollY > root.scrollHeight - innerHeight - 40;
-  const here = [...document.querySelectorAll(".hero, .work, #setup, .climb .climb-run, .timeline > li, .about-grid, .contact-card, .results")]
+  const here = [...document.querySelectorAll(".hero, .work, #setup, #skills, .climb .climb-run, .timeline > li, .about-grid, .contact-card, .results")]
     .filter((el) => el.getBoundingClientRect().top <= LINE).pop();
   const was = here?.getBoundingClientRect();
   root.style.overflowAnchor = "none";                  // or the browser corrects for it a second time
