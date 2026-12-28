@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="dive.css?v=3" />
   <link rel="stylesheet" href="climb.css?v=1" />
   <link rel="stylesheet" href="brain.css?v=2" />
-  <link rel="stylesheet" href="pieces.css?v=1" />
+  <link rel="stylesheet" href="sheets.css?v=1" />
   <link rel="stylesheet" href="scenes.css?v=2" />
   <link rel="stylesheet" href="light.css?v=2" />
   <script>
@@ -46,10 +46,10 @@
       if (localStorage.getItem("quiet")) document.documentElement.classList.add("quiet", "jailed");
     } catch (e) {}
     // The paper tunnel at the top (dive.js), the brain in Setup (brain.js), the
-    // chess board in Skills (pieces.js) and the paper mountain at Experience (climb.js) need WebGL 2, motion allowed and enough height.
+    // paper sheets in Skills (sheets.js) and the paper mountain at Experience (climb.js) need WebGL 2, motion allowed and enough height.
     if (window.WebGL2RenderingContext && matchMedia("(min-width: 900px) and (min-height: 540px), (min-height: 600px)").matches &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("dive", "brain", "pieces", "climb");
+      document.documentElement.classList.add("dive", "brain", "sheets", "climb");
       document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: "assets/cut/rings.webp?v=1" }));
     }
     // Entry animation: first visit per session only, never with a deep link
@@ -276,33 +276,29 @@
     </section>
 
     <section id="skills" class="section" aria-labelledby="skills-title">
-      <div class="piece-run"><div class="piece-stage"><div class="container piece-window">
-        <h2 id="skills-title" class="section-title">Custom Claude Skills</h2>
-        <div class="piece-art" aria-hidden="true"><img alt="" width="1029" height="590" loading="lazy" src="assets/pieces-day.webp?v=1" /></div>
-        <ul class="piece-list" role="list">
-          <li>
-            <h3>rederive</h3>
-            <p>Helps me truly understand a codebase. Instead of explaining the code, it asks me questions until I work out the design decisions myself.</p>
-          </li>
+      <div class="sheet-run"><div class="sheet-stage"><div class="container sheet-window">
+        <h2 id="skills-title" class="section-title">My Custom Claude Skills</h2>
+        <div class="sheet-art" aria-hidden="true"><img alt="" width="868" height="765" loading="lazy" src="assets/sheets-day.webp?v=1" /></div>
+        <ul class="sheet-list" role="list">
           <li>
             <h3>make-it-100x</h3>
-            <p>Takes a feature that works and pushes for a 100x gain in speed, efficiency or quality, or proves why it can't go further.</p>
-            <div class="piece-proof">
-              <p class="stat"><span class="stat-num" role="img" aria-label="6.9×">6.9×</span> <span class="stat-label">faster on rivals-review</span></p>
-              <p>A full match review went from 326 seconds to 47. Testing puts my Mac's limit at about 15×.</p>
+            <div class="sheet-beat">
+              <p>Takes a feature that works and pushes for a 100x gain in speed, efficiency or quality. I got the idea from <a href="https://x.com/poteto/status/2126754224843473374">Lauren Tan's X post</a> about ambitious prompting: “your prompts should feel a little delusional.”</p>
+              <p>It measures how things run today, finds where the time really goes, and tests one idea at a time, biggest first. If it gives up before 100x, it has to prove to me that making it any faster isn't possible.</p>
+            </div>
+            <div class="sheet-beat sheet-proof">
+              <p class="stat"><span class="stat-num" role="img" aria-label="5,000×">5,000×</span> <span class="stat-label">faster caption fixes in Divemind</span></p>
+              <p>From about 220 seconds to 0.04. Making the captions is about 55× faster, and a full match review 6.9×.</p>
             </div>
           </li>
           <li>
-            <h3>tell-me-about-yourself</h3>
-            <p>Turns a job posting into a one-minute interview introduction tailored to the role and company.</p>
-          </li>
-          <li>
-            <h3>humanize</h3>
-            <p>Rewrites AI-sounding text so it reads like a person wrote it, while keeping every fact.</p>
-          </li>
-          <li>
             <h3>website-builder</h3>
-            <p>Combines five design skills into one that plans a website, builds it, and checks it before calling it done.</p>
+            <div class="sheet-beat">
+              <p>Combines five design skills into one that plans a website, builds it, and checks it before calling it done. One picks the style, colors and fonts. One knows Apple's design guidelines. One handles motion. One hunts for anything generic. One plans the page and its writing.</p>
+            </div>
+            <div class="sheet-beat">
+              <p>Each job loads only the skills it needs. Before it's done, it checks contrast, phone sizes, keyboard use and the worst content it can think of.</p>
+            </div>
           </li>
         </ul>
       </div></div></div>
@@ -417,9 +413,9 @@
   <script src="opening.js?v=1"></script>
   <script src="light.js?v=2"></script>
   <script src="brain.js?v=2" onerror="document.documentElement.classList.remove('brain')"></script>
-  <script src="pieces.js?v=1" onerror="document.documentElement.classList.remove('pieces')"></script>
+  <script src="sheets.js?v=1" onerror="document.documentElement.classList.remove('sheets')"></script>
   <script src="climb.js?v=1" onerror="document.documentElement.classList.remove('climb')"></script>
-  <script src="scenes.js?v=3"></script>
+  <script src="scenes.js?v=4"></script>
   <script src="script.js?v=62"></script>
 </body>
 </html>

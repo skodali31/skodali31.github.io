@@ -1,7 +1,7 @@
 // One scroll scene per section, each a different kind of motion. Like the fall
 // into the Tempo demo (dive.js) they follow the scroll both ways:
 //   Projects    the sheet lies pressed in low light until the sun comes up (light.js)
-//   Skills      five invented chess pieces are stacked up and make their moves (pieces.js)
+//   Skills      one sheet of paper beside 5,500, then five that make a web page (sheets.js)
 //   Experience  the page becomes a trail map and the mountain on it stands up (climb.js)
 //   About       the skills lie strewn about, then tidy themselves into the card
 //   Contact     the town is dark until its lamps come on, one after another
