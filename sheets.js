@@ -136,7 +136,7 @@
   const part = (i, now) => clamp((now - WHEN[i]) / (WHEN[i + 1] - WHEN[i]));       // how far one skill has got
   const tags = {};
   const say = (key, x, y, z, a, title, small) => { tags[key] = { x, y, z, a, title, small }; };
-  const LAYERS = [["The plan", 1.7, 3.66], ["Style and colors", 1.3, 2.9], ["Motion", 1.62, 2.68], ["Nothing generic", -1.3, 2.84], ["Apple's guidelines", -1.3, 1.32]];
+  const LAYERS = [["Taste", 1.7, 3.66], ["UI/UX Pro Max", 1.3, 2.9], ["Emil Kowalski", 1.5, 1.84], ["Impeccable", -1.3, 2.84], ["Apple Design", -1.3, 1.32]];
 
   const build = (now) => {
     count = 0; for (const k in tags) tags[k].a = 0;
